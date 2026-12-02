@@ -17,22 +17,22 @@ import {
     getInputEmailText,
     openComposeWindow,
 } from "./emailParser.js";
-import { parseMessage } from "./messageFormats/index.js";
+import {
+    parseMessage,
+    availableFormats,
+    getFormat,
+    DEFAULT_FORMAT,
+} from "./messageFormats/index.js";
 import { composeMessage } from "./messageFormats/messageFormat.js";
 import { ClavimitError } from "./exeptions.js";
-import { V1Format } from "./messageFormats/V1Format.js";
-
-function setStatus(element, message, success = false) {
-    element.textContent = message;
-    element.hidden = false;
-    element.classList.toggle("operation-status--success", success);
-}
-
-function clearStatus(element) {
-    element.textContent = "";
-    element.hidden = true;
-    element.classList.remove("operation-status--success");
-}
+import {
+    setStatus,
+    clearStatus,
+    showParagraphError,
+    clearParagraphError,
+} from "./ui/dom.js";
+import { downloadPem } from "./ui/keyGeneration.js";
+import { selectedFormat, resetFormatChoice } from "./ui/encrypt.js";
 
 const encryptStatus = document.getElementById("encryptStatus");
 const decryptStatus = document.getElementById("decryptStatus");
@@ -40,28 +40,8 @@ const keyGenerationStatus = document.getElementById("keyGenerationStatus");
 
 const decryptError = document.getElementById("decryptError");
 
-function showParagraphError(element, message) {
-    element.textContent = message;
-    element.hidden = false;
-}
-
-function clearParagraphError(element) {
-    element.textContent = "";
-    element.hidden = true;
-}
-
 const encryptError = document.getElementById("encryptError");
 const senderPKError = document.getElementById("senderPKError");
-
-function downloadPem(filename, pem) {
-    const blob = new Blob([pem], { type: "application/x-pem-file" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    link.click();
-    URL.revokeObjectURL(url);
-}
 
 const button = document.getElementById("enc");
 const publicKeyInput = document.getElementById("publicKey");
@@ -128,6 +108,48 @@ gmailCompose.addEventListener("change", () => {
 //
 
 // Encryption with sender public key
+let formatChoice = document.getElementById("formatChoice");
+for (const format of availableFormats()) {
+    const label = document.createElement("label");
+    label.className = "compose-option";
+
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = "messageFormat";
+    radio.value = String(format.version);
+    radio.checked = format === DEFAULT_FORMAT;
+
+    const text = document.createElement("span");
+    const name = document.createElement("strong");
+    name.textContent = `Version ${format.version}`;
+    const detail = document.createElement("small");
+    detail.textContent = format.label; // "Clavimit 0.1 and later"
+    text.append(name, detail);
+
+    label.append(radio, text);
+    formatChoice.append(label);
+}
+
+// function selectedFormat() {
+//     const checked = formatChoice.querySelector(
+//         'input[name="messageFormat"]:checked',
+//     );
+//     if (!checked) {
+//         throw new ClavimitError(
+//             "NO_FORMAT_SELECTED",
+//             "Please select a message format.",
+//         );
+//     }
+//     return getFormat(Number(checked.value));
+// }
+
+// function resetFormatChoice() {
+//     const defaultRadio = formatChoice.querySelector(
+//         `input[name="messageFormat"][value="${DEFAULT_FORMAT.version}"]`,
+//     );
+//     defaultRadio.checked = true;
+// }
+
 encryptWithSenderKeyCheckBox.addEventListener("change", () => {
     const encryptWithSenderKeyDiv = document.getElementById(
         "encryptWithSenderPublicKeyDiv",
@@ -179,7 +201,9 @@ senderPublicKeyFile.addEventListener("change", async () => {
 
 senderPublicKeyInput.addEventListener("input", async () => {
     clearParagraphError(senderPKError);
-    const scheme = new RsaOap(aesGcm);
+    const formatter = selectedFormat(formatChoice);
+    const scheme = formatter.scheme;
+    //const scheme = new RsaOap(aesGcm);
     const text = senderPublicKeyInput.value;
     if (!text.trim()) return;
 
@@ -219,7 +243,9 @@ publicKeyInput.addEventListener("input", async () => {
 
     let key;
     try {
-        const scheme = new RsaOap(aesGcm);
+        const formatter = selectedFormat(formatChoice);
+        const scheme = formatter.scheme;
+        // const scheme = new RsaOap(aesGcm);
         key = await scheme.importPublicKey(text);
         if (publicKeyInput.value !== text) return;
     } catch (error) {
@@ -358,7 +384,8 @@ button.addEventListener("click", async () => {
                 "No message to encrypt provided.",
             );
         }
-        const formatter = new V1Format();
+        const formatter = selectedFormat(formatChoice);
+        //const formatter = new V1Format();
         const enc = await formatter.encryptMessage(
             text,
             publicKey,
@@ -389,5 +416,6 @@ button.addEventListener("click", async () => {
             senderPublicKeyInput.value = "";
             senderPublicKeyFile.value = "";
         }
+        resetFormatChoice(formatChoice);
     }
 });
