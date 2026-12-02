@@ -36,8 +36,12 @@
 					Private Key
 				</label>
 
-				<p>
+				<!-- <p>
 					Paste your RSA private key in PEM/PKCS#8 format,
+					or load it from a file.
+				</p> -->
+				<p>
+					Paste your private key in PEM/PKCS#8 format,
 					or load it from a file.
 				</p>
 
@@ -84,10 +88,11 @@
 					Recipient Public Key
 				</label>
 
-				<p>
+				<!-- <p>
 					Paste the recipient's RSA public key in PEM/SPKI format
 					or load it from a file.
-				</p>
+				</p> -->
+				<p id="publicKeyHint"></p>
 
 				<input type="file" id="publicKeyFile" accept=".pem,.key,.txt">
 				<p id="publicKeyFingerPrint" class="public-key-fingerprint" hidden></p>
@@ -98,6 +103,7 @@
 					Keep a decryptable copy for the sender
 				</label>
 				<div id="encryptWithSenderPublicKeyDiv" hidden>
+					<p id="senderPublicKeyHint"></p>
 					<input type="file" id="senderPublicKeyFile" accept=".pem,.key,.txt">
 					<p id="senderPKError" class="error-message" hidden></p>
 					<textarea id="senderPublicKey" rows="8" placeholder="-----BEGIN PUBLIC KEY-----"></textarea>
@@ -155,6 +161,9 @@
 			</summary>
 			<div class="card-content" id="keyGeneration">
 				<h3>Generate RSA key pair</h3>
+				<fieldset id="formatChoiceKeyGeneration">
+					<legend>Message format</legend>
+				</fieldset>
 				<p>
 					Optionally generate a new RSA key pair for use with Clavimit.
 					You can also use an existing compatible RSA key pair.

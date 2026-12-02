@@ -8,7 +8,12 @@ export class V1Format extends MessageFormat {
         super({
             version: 1,
             scheme: scheme,
-            label: "Clavimit 0.1 and later",
+            label: "RSA-OAP",
+            keyHint: {
+                algorithm: "RSA",
+                publicEncoding: "PEM/SPKI",
+                privateEncoding: "PEM/PKCS#8",
+            },
         });
     }
 
