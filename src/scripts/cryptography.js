@@ -21,7 +21,7 @@ export class RsaOap {
         let recipientRsaKey;
         try {
             recipientRsaKey = await this.importPublicKey(publicKeyPem);
-            validateRsaKeyForEncryption(recipientRsaKey);
+            this.validatePublicKey(recipientRsaKey);
         } catch {
             throw new ClavimitError(
                 "INVALID_RECIPIENT_PUBLIC_KEY",
@@ -42,7 +42,7 @@ export class RsaOap {
             let senderRsaKey;
             try {
                 senderRsaKey = await this.importPublicKey(senderPublicKeyPem);
-                validateRsaKeyForEncryption(senderRsaKey);
+                this.validatePublicKey(senderRsaKey);
             } catch {
                 throw new ClavimitError(
                     "INVALID_SENDER_PUBLIC_KEY",
@@ -109,27 +109,13 @@ export class RsaOap {
             );
         }
 
-        const aesKey = await crypto.subtle.importKey(
-            "raw",
-            rawAesKey,
-            {
-                name: "AES-GCM",
-            },
-            false,
-            ["decrypt"],
-        );
+        const aesKey = await this.symmetricScheme.importKey(rawAesKey);
+
         const iv = fromBase64(message.iv);
         const ciphertext = fromBase64(message.ciphertext);
 
         try {
-            const decrypted = await crypto.subtle.decrypt(
-                {
-                    name: "AES-GCM",
-                    iv: iv,
-                },
-                aesKey,
-                ciphertext,
-            );
+            const decrypted = await this.symmetricScheme.decrypt(aesKey, ciphertext, iv);
 
             return new TextDecoder().decode(decrypted);
         } catch (error) {
@@ -261,9 +247,58 @@ export class RsaOap {
             privateKey: toPem(privateKeyBuffer, "PRIVATE KEY"),
         };
     }
+
+    validatePublicKey(key) {
+        const algorithm = key.algorithm;
+        if (algorithm.name !== "RSA-OAEP") {
+            throw new Error("Expected an RSA-OAEP key.");
+        }
+
+        if (key.type !== "public") {
+            throw new Error("Expected an RSA public key.");
+        }
+        if (algorithm.modulusLength < MIN_RSA_MODULUS) {
+            throw new ClavimitError(
+                "RSA_MODULUS_TOO_SMALL",
+                "RSA modulus must be at least 2048 bits.",
+            );
+        }
+
+        const exponentBytes = new Uint8Array(algorithm.publicExponent);
+        let exponent = 0n;
+        for (const byte of exponentBytes) {
+            exponent = (exponent << 8n) | BigInt(byte);
+        }
+
+        if (
+            exponent < MIN_RSA_ENC_EXPONENT ||
+            exponent >= MAX_RSA_ENC_EXPONENT ||
+            exponent % 2n === 0n
+        ) {
+            throw new ClavimitError(
+                "RSA_EXPONENT_INVALID",
+                "RSA public exponent does not meet security requirements.",
+            );
+        }
+        if (algorithm.hash.name !== "SHA-256") {
+            throw new Error("RSA-OAEP must use SHA-256.");
+        }
+    }
 }
 
 export const aesGcm = {
+    async importKey(rawkey) {
+        return await crypto.subtle.importKey(
+            "raw",
+            rawkey,
+            {
+                name: "AES-GCM",
+            },
+            false,
+            ["decrypt"],
+        );
+    },
+
     async encrypt(text, key) {
         const data = encoder.encode(text);
         const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -280,6 +315,17 @@ export const aesGcm = {
             ciphertext: toBase64(encrypted),
             iv: toBase64(iv),
         };
+    },
+
+    async decrypt(key, ciphertext, iv) {
+        return await crypto.subtle.decrypt(
+            {
+                name: "AES-GCM",
+                iv: iv,
+            },
+            key,
+            ciphertext,
+        );
     },
 
     async generateAESKey() {
@@ -339,43 +385,6 @@ function toPem(buffer, label) {
     const lines = base64.match(/.{1,64}/g).join("\n");
 
     return `-----BEGIN ${label}-----\n${lines}\n-----END ${label}-----`;
-}
-
-export function validateRsaKeyForEncryption(key) {
-    const algorithm = key.algorithm;
-    if (algorithm.name !== "RSA-OAEP") {
-        throw new Error("Expected an RSA-OAEP key.");
-    }
-
-    if (key.type !== "public") {
-        throw new Error("Expected an RSA public key.");
-    }
-    if (algorithm.modulusLength < MIN_RSA_MODULUS) {
-        throw new ClavimitError(
-            "RSA_MODULUS_TOO_SMALL",
-            "RSA modulus must be at least 2048 bits.",
-        );
-    }
-
-    const exponentBytes = new Uint8Array(algorithm.publicExponent);
-    let exponent = 0n;
-    for (const byte of exponentBytes) {
-        exponent = (exponent << 8n) | BigInt(byte);
-    }
-
-    if (
-        exponent < MIN_RSA_ENC_EXPONENT ||
-        exponent >= MAX_RSA_ENC_EXPONENT ||
-        exponent % 2n === 0n
-    ) {
-        throw new ClavimitError(
-            "RSA_EXPONENT_INVALID",
-            "RSA public exponent does not meet security requirements.",
-        );
-    }
-    if (algorithm.hash.name !== "SHA-256") {
-        throw new Error("RSA-OAEP must use SHA-256.");
-    }
 }
 
 export async function computeFingerprint(publicKey) {

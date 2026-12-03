@@ -5,10 +5,7 @@
 // emailParser.js (reading/writing Gmail content), and
 // messageFormat.js (wrapping/unwrapping the Clavimit message format).
 
-import {
-    validateRsaKeyForEncryption,
-    computeFingerprint,
-} from "./cryptography.js";
+import { computeFingerprint } from "./cryptography.js";
 import {
     getReceivedEmailText,
     setEmailText,
@@ -152,12 +149,12 @@ async function detectPrivateKeyHint() {
     let text;
     try {
         text = await getReceivedEmailText();
+        const format = await parseMessage(text).format;
+        const hint = `Paste your ${format.keyHint.algorithm} private key in ${format.keyHint.privateEncoding} format, or load it from a file.`;
+        return hint;
     } catch (error) {
         return "Paste your private key in PEM/PKCS#8 format or load it from a file.";
     }
-    const format = await parseMessage(text).format;
-    const hint = `Paste your ${format.keyHint.algorithm} private key in ${format.keyHint.privateEncoding} format, or load it from a file.`;
-    return hint;
 }
 
 const decryptCard = document.getElementById("decryptCard");
@@ -246,8 +243,15 @@ const senderKeyHintText = document.getElementById("senderPublicKeyHint");
 
 formatChoice.addEventListener("change", (e) => {
     if (e.target.name !== "messageFormat") return;
-    applyFormat(getFormat(Number(e.target.value)));
+
+    applyFormat(
+        getFormat(Number(e.target.value)),
+        [publicKeyInput, senderPublicKeyInput],
+        keyHintText,
+        senderKeyHintText,
+    );
 });
+
 applyFormat(
     DEFAULT_FORMAT,
     [publicKeyInput, senderPublicKeyInput],
@@ -308,7 +312,7 @@ senderPublicKeyInput.addEventListener("input", async () => {
         return;
     }
     try {
-        validateRsaKeyForEncryption(key);
+        scheme.validatePublicKey(key);
     } catch (error) {
         if (senderPublicKeyInput.value !== text) return;
 
@@ -344,7 +348,7 @@ publicKeyInput.addEventListener("input", async () => {
         return;
     }
     try {
-        validateRsaKeyForEncryption(key);
+        scheme.validatePublicKey(key);
         try {
             const fingerprint = await computeFingerprint(key);
             if (publicKeyInput.value !== text) return;
@@ -410,11 +414,6 @@ button.addEventListener("click", async () => {
         } else {
             text = await getInputEmailText();
         }
-        setStatus(
-            encryptStatus,
-            "✓ Encrypted message inserted into Gmail",
-            true,
-        );
 
         if (!text?.trim()) {
             throw new ClavimitError(
@@ -430,6 +429,11 @@ button.addEventListener("click", async () => {
         );
         const message = composeMessage(enc);
         await setEmailText(message);
+        setStatus(
+            encryptStatus,
+            "✓ Encrypted message inserted into Gmail",
+            true,
+        );
     } catch (error) {
         console.error("Encryption error:", error);
 

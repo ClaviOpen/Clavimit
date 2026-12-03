@@ -41,5 +41,5 @@ export class MessageFormat {
 
     decryptMessage(message, privateKeyPem) {}
 
-    validate(message) {}
+    validateMessage(message) {}
 }

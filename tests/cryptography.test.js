@@ -1,12 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-    encryptMessage,
-    decryptMessage,
-    validateRsaKeyForEncryption,
-    computeFingerprint,
-    RsaOap,
-    aesGcm,
-} from "#src/scripts/cryptography";
+import { computeFingerprint, RsaOap, aesGcm } from "#src/scripts/cryptography";
 import { ClavimitError } from "#src/scripts/exeptions";
 
 function pemToDer(pem) {
@@ -269,6 +262,7 @@ describe("encryption and decryption", () => {
 });
 
 describe("RSA public key validation", () => {
+    const scheme = new RsaOap(aesGcm);
     const createMockKey = ({
         modulusLength = 2048,
         publicExponent = [0x01, 0x00, 0x01],
@@ -287,56 +281,56 @@ describe("RSA public key validation", () => {
 
     it("accepts a valid RSA public key", () => {
         const key = createMockKey();
-        expect(() => validateRsaKeyForEncryption(key)).not.toThrow();
+        expect(() => scheme.validatePublicKey(key)).not.toThrow();
     });
 
     it("rejects RSA moduli smaller than 2048 bits", () => {
         const key = createMockKey({ modulusLength: 1024 });
-        expect(() => validateRsaKeyForEncryption(key)).toThrow(ClavimitError);
+        expect(() => scheme.validatePublicKey(key)).toThrow(ClavimitError);
     });
 
     it("rejects public exponents smaller than 65537", () => {
         const key = createMockKey({ publicExponent: [0x03] });
-        expect(() => validateRsaKeyForEncryption(key)).toThrow(ClavimitError);
+        expect(() => scheme.validatePublicKey(key)).toThrow(ClavimitError);
     });
 
     it("rejects even public exponents", () => {
         const key = createMockKey({ publicExponent: [0x01, 0x00, 0x02] });
-        expect(() => validateRsaKeyForEncryption(key)).toThrow(ClavimitError);
+        expect(() => scheme.validatePublicKey(key)).toThrow(ClavimitError);
     });
 
     it("rejects public exponents greater than or equal to 2^256", () => {
         const key = createMockKey({
             publicExponent: [0x01, ...Array(32).fill(0)],
         });
-        expect(() => validateRsaKeyForEncryption(key)).toThrow(ClavimitError);
+        expect(() => scheme.validatePublicKey(key)).toThrow(ClavimitError);
     });
 
     it("rejects keys using an algorithm other than RSA-OAEP", () => {
         const key = createMockKey({ name: "RSA-PSS" });
-        expect(() => validateRsaKeyForEncryption(key)).toThrow(Error);
+        expect(() => scheme.validatePublicKey(key)).toThrow(Error);
     });
 
     it("rejects private keys", () => {
         const key = createMockKey({ type: "private" });
-        expect(() => validateRsaKeyForEncryption(key)).toThrow(Error);
+        expect(() => scheme.validatePublicKey(key)).toThrow(Error);
     });
 
     it("rejects RSA-OAEP keys using a hash other than SHA-256", () => {
         const key = createMockKey({ hash: "SHA-1" });
-        expect(() => validateRsaKeyForEncryption(key)).toThrow(Error);
+        expect(() => scheme.validatePublicKey(key)).toThrow(Error);
     });
 
     it("accepts a 2048-bit RSA modulus", () => {
         const key = createMockKey({ modulusLength: 2048 });
 
-        expect(() => validateRsaKeyForEncryption(key)).not.toThrow();
+        expect(() => scheme.validatePublicKey(key)).not.toThrow();
     });
 
     it("rejects a 2047-bit RSA modulus", () => {
         const key = createMockKey({ modulusLength: 2047 });
 
-        expect(() => validateRsaKeyForEncryption(key)).toThrow(ClavimitError);
+        expect(() => scheme.validatePublicKey(key)).toThrow(ClavimitError);
     });
 });
 
