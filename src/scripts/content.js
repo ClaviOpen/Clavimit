@@ -8,8 +8,6 @@
 import {
     validateRsaKeyForEncryption,
     computeFingerprint,
-    RsaOap,
-    aesGcm,
 } from "./cryptography.js";
 import {
     getReceivedEmailText,
@@ -33,11 +31,17 @@ import {
 } from "./ui/dom.js";
 import { downloadPem } from "./ui/keyGeneration.js";
 import {
-    selectedFormat,
-    resetFormatChoice,
-    populateFormatChoices,
+    selectedFormatEncryption,
+    populateEncryotionFormatChoices,
+    resetEncryptionFormatChoice,
     applyFormat,
 } from "./ui/encrypt.js";
+
+import {
+    populateKeygenFormatChoices,
+    selectedFormatKeygen,
+    resetKeygenFormatChoice,
+} from "./ui/keyGeneration.js";
 
 const encryptStatus = document.getElementById("encryptStatus");
 const decryptStatus = document.getElementById("decryptStatus");
@@ -67,33 +71,63 @@ const generatedKeys = document.getElementById("generatedKeys");
 const generatedPublicKey = document.getElementById("generatedPublicKey");
 const generatedPrivateKey = document.getElementById("generatedPrivateKey");
 
+function applyKeyGenerationFormat(format) {
+    generateRsaKeyPairButton.textContent = `Generate ${format.keyHint.algorithm} key pair`;
+    generatedPublicKey.value = "";
+    generatedPrivateKey.value = "";
+    document.getElementById("generatePublicKeyDiv").hidden = true;
+    document.getElementById("generatePrivateKeyDiv").hidden = true;
+    clearStatus(keyGenerationStatus);
+}
+const formatChoiceKeyGeneration = document.getElementById(
+    "formatChoiceKeyGeneration",
+);
+populateKeygenFormatChoices(formatChoiceKeyGeneration);
+
+formatChoiceKeyGeneration.addEventListener("change", () =>
+    applyKeyGenerationFormat(selectedFormatKeygen(formatChoiceKeyGeneration)),
+);
+applyKeyGenerationFormat(DEFAULT_FORMAT);
+
+let generatedFormat = null;
 generateRsaKeyPairButton.addEventListener("click", async () => {
-    scheme = new RsaOap(aesGcm);
+    const format = selectedFormatKeygen(formatChoiceKeyGeneration);
     clearStatus(keyGenerationStatus);
 
     generateRsaKeyPairButton.disabled = true;
     generateRsaKeyPairButton.textContent = "Generating key pair…";
     try {
-        const keyPair = await scheme.generateKeyPair();
+        const keyPair = await format.scheme.generateKeyPair();
         generatedPublicKey.value = keyPair.publicKey;
         generatedPrivateKey.value = keyPair.privateKey;
         document.getElementById("generatePublicKeyDiv").hidden = false;
         document.getElementById("generatePrivateKeyDiv").hidden = false;
         setStatus(keyGenerationStatus, "✓ Key pair generated", true);
+        generatedFormat = format;
+    } catch (error) {
+        console.error("Key generation failed:", error);
+        setStatus(
+            keyGenerationStatus,
+            "Could not generate the key pair.",
+            false,
+        );
     } finally {
         generateRsaKeyPairButton.disabled = false;
         generateRsaKeyPairButton.textContent = "Generate RSA key pair";
+        resetKeygenFormatChoice(formatChoiceKeyGeneration);
     }
 });
 
 document.getElementById("downloadPublicKey").addEventListener("click", () => {
-    downloadPem("clavimit-public.pem", generatedPublicKey.value);
+    const filename = `clavimit-${generatedFormat.keyHint.algorithm.toLowerCase()}-public.pem`;
+    downloadPem(filename, generatedPublicKey.value);
     generatedPublicKey.value = "";
     document.getElementById("generatePublicKeyDiv").hidden = true;
 });
 
 document.getElementById("downloadPrivateKey").addEventListener("click", () => {
-    downloadPem("clavimit-private.pem", generatedPrivateKey.value);
+    const filename = `clavimit-${generatedFormat.keyHint.algorithm.toLowerCase()}-private.pem`;
+    downloadPem(filename, generatedPrivateKey.value);
     generatedPrivateKey.value = "";
     document.getElementById("generatePrivateKeyDiv").hidden = true;
 });
@@ -112,149 +146,8 @@ gmailCompose.addEventListener("change", () => {
 });
 //
 
-// Encryption with sender public key
-let formatChoice = document.getElementById("formatChoice");
-populateFormatChoices(formatChoice);
-
-const keyHintText = document.getElementById("publicKeyHint");
-const senderKeyHintText = document.getElementById("senderPublicKeyHint");
-
-formatChoice.addEventListener("change", (e) => {
-    if (e.target.name !== "messageFormat") return;
-    applyFormat(getFormat(Number(e.target.value)));
-});
-applyFormat(
-    DEFAULT_FORMAT,
-    [publicKeyInput, senderPublicKeyInput],
-    keyHintText,
-    senderKeyHintText,
-);
-
-encryptWithSenderKeyCheckBox.addEventListener("change", () => {
-    const encryptWithSenderKeyDiv = document.getElementById(
-        "encryptWithSenderPublicKeyDiv",
-    );
-    encryptWithSenderKeyDiv.hidden = !encryptWithSenderKeyCheckBox.checked;
-});
-
-// Import RSA keys
-const privateKeyFile = document.getElementById("privateKeyFile");
-const publicKeyFile = document.getElementById("publicKeyFile");
-const senderPublicKeyFile = document.getElementById("senderPublicKeyFile");
-
-publicKeyFile.addEventListener("change", async () => {
-    clearParagraphError(encryptError);
-    const file = publicKeyFile.files[0];
-    if (!file) return;
-    try {
-        const text = await file.text();
-        if (!text) return;
-        publicKeyInput.value = text;
-        publicKeyInput.dispatchEvent(new Event("input", { bubbles: true }));
-    } catch (error) {
-        console.error("Could not read public key file:", error);
-        showParagraphError(
-            encryptError,
-            "Could not read the selected public key file.",
-        );
-    }
-});
-
-senderPublicKeyFile.addEventListener("change", async () => {
-    const file = senderPublicKeyFile.files[0];
-    if (!file) {
-        return;
-    }
-    const text = await file.text();
-    senderPublicKeyInput.value = text;
-    senderPublicKeyInput.dispatchEvent(new Event("input", { bubbles: true }));
-});
-
-senderPublicKeyInput.addEventListener("input", async () => {
-    clearParagraphError(senderPKError);
-    const formatter = selectedFormat(formatChoice);
-    const scheme = formatter.scheme;
-    const text = senderPublicKeyInput.value;
-    if (!text.trim()) return;
-
-    let key;
-    try {
-        key = await scheme.importPublicKey(text);
-        if (senderPublicKeyInput.value !== text) return;
-    } catch (error) {
-        if (senderPublicKeyInput.value !== text) return;
-        console.log("Invalid or incomplete public key:", error);
-        showParagraphError(senderPKError, "Could not import public key.");
-        return;
-    }
-    try {
-        validateRsaKeyForEncryption(key);
-    } catch (error) {
-        if (senderPublicKeyInput.value !== text) return;
-
-        console.error("Public key import or validation failed:", error);
-        if (error instanceof ClavimitError) {
-            showParagraphError(senderPKError, error.message);
-        } else {
-            showParagraphError(
-                senderPKError,
-                "Could not import or validate public key.",
-            );
-        }
-    }
-});
-
-publicKeyInput.addEventListener("input", async () => {
-    clearParagraphError(encryptError);
-    publicKeyFingerprint.textContent = "";
-    publicKeyFingerprint.hidden = true;
-    const text = publicKeyInput.value;
-    if (!text.trim()) return;
-
-    let key;
-    try {
-        const formatter = selectedFormat(formatChoice);
-        const scheme = formatter.scheme;
-        key = await scheme.importPublicKey(text);
-        if (publicKeyInput.value !== text) return;
-    } catch (error) {
-        if (publicKeyInput.value !== text) return;
-        console.log("Invalid or incomplete public key:", error);
-        showParagraphError(encryptError, "Could not import public key.");
-        return;
-    }
-    try {
-        validateRsaKeyForEncryption(key);
-        try {
-            const fingerprint = await computeFingerprint(key);
-            if (publicKeyInput.value !== text) return;
-            publicKeyFingerprint.textContent = `SHA-256 fingerprint: ${fingerprint}`;
-            publicKeyFingerprint.hidden = false;
-        } catch (error) {
-            if (publicKeyInput.value !== text) return;
-            console.log("Invalid or incomplete public key:", error);
-            showParagraphError(
-                encryptError,
-                "Could not compute the fingerprint. Please check that the public key is valid.",
-            );
-        }
-    } catch (error) {
-        if (publicKeyInput.value !== text) return;
-        console.error("Public key import or validation failed:", error);
-        if (error instanceof ClavimitError) {
-            showParagraphError(encryptError, error.message);
-        } else {
-            showParagraphError(
-                encryptError,
-                "Could not import or validate public key.",
-            );
-        }
-    }
-});
-
-//
-
 // Email decryption
+const privateKeyFile = document.getElementById("privateKeyFile");
 async function detectPrivateKeyHint() {
     let text;
     try {
@@ -342,7 +235,144 @@ decryptButton.addEventListener("click", async () => {
     }
 });
 
-// Email encryption handler
+// Email encryption
+const publicKeyFile = document.getElementById("publicKeyFile");
+const senderPublicKeyFile = document.getElementById("senderPublicKeyFile");
+
+let formatChoice = document.getElementById("formatChoice");
+populateEncryotionFormatChoices(formatChoice);
+
+const keyHintText = document.getElementById("publicKeyHint");
+const senderKeyHintText = document.getElementById("senderPublicKeyHint");
+
+formatChoice.addEventListener("change", (e) => {
+    if (e.target.name !== "messageFormat") return;
+    applyFormat(getFormat(Number(e.target.value)));
+});
+applyFormat(
+    DEFAULT_FORMAT,
+    [publicKeyInput, senderPublicKeyInput],
+    keyHintText,
+    senderKeyHintText,
+);
+
+encryptWithSenderKeyCheckBox.addEventListener("change", () => {
+    const encryptWithSenderKeyDiv = document.getElementById(
+        "encryptWithSenderPublicKeyDiv",
+    );
+    encryptWithSenderKeyDiv.hidden = !encryptWithSenderKeyCheckBox.checked;
+});
+
+publicKeyFile.addEventListener("change", async () => {
+    clearParagraphError(encryptError);
+    const file = publicKeyFile.files[0];
+    if (!file) return;
+    try {
+        const text = await file.text();
+        if (!text) return;
+        publicKeyInput.value = text;
+        publicKeyInput.dispatchEvent(new Event("input", { bubbles: true }));
+    } catch (error) {
+        console.error("Could not read public key file:", error);
+        showParagraphError(
+            encryptError,
+            "Could not read the selected public key file.",
+        );
+    }
+});
+
+senderPublicKeyFile.addEventListener("change", async () => {
+    const file = senderPublicKeyFile.files[0];
+    if (!file) {
+        return;
+    }
+    const text = await file.text();
+    senderPublicKeyInput.value = text;
+    senderPublicKeyInput.dispatchEvent(new Event("input", { bubbles: true }));
+});
+
+senderPublicKeyInput.addEventListener("input", async () => {
+    clearParagraphError(senderPKError);
+    const formatter = selectedFormatEncryption(formatChoice);
+    const scheme = formatter.scheme;
+    const text = senderPublicKeyInput.value;
+    if (!text.trim()) return;
+
+    let key;
+    try {
+        key = await scheme.importPublicKey(text);
+        if (senderPublicKeyInput.value !== text) return;
+    } catch (error) {
+        if (senderPublicKeyInput.value !== text) return;
+        console.log("Invalid or incomplete public key:", error);
+        showParagraphError(senderPKError, "Could not import public key.");
+        return;
+    }
+    try {
+        validateRsaKeyForEncryption(key);
+    } catch (error) {
+        if (senderPublicKeyInput.value !== text) return;
+
+        console.error("Public key import or validation failed:", error);
+        if (error instanceof ClavimitError) {
+            showParagraphError(senderPKError, error.message);
+        } else {
+            showParagraphError(
+                senderPKError,
+                "Could not import or validate public key.",
+            );
+        }
+    }
+});
+
+publicKeyInput.addEventListener("input", async () => {
+    clearParagraphError(encryptError);
+    publicKeyFingerprint.textContent = "";
+    publicKeyFingerprint.hidden = true;
+    const text = publicKeyInput.value;
+    if (!text.trim()) return;
+
+    let key;
+    try {
+        const formatter = selectedFormatEncryption(formatChoice);
+        const scheme = formatter.scheme;
+        key = await scheme.importPublicKey(text);
+        if (publicKeyInput.value !== text) return;
+    } catch (error) {
+        if (publicKeyInput.value !== text) return;
+        console.log("Invalid or incomplete public key:", error);
+        showParagraphError(encryptError, "Could not import public key.");
+        return;
+    }
+    try {
+        validateRsaKeyForEncryption(key);
+        try {
+            const fingerprint = await computeFingerprint(key);
+            if (publicKeyInput.value !== text) return;
+            publicKeyFingerprint.textContent = `SHA-256 fingerprint: ${fingerprint}`;
+            publicKeyFingerprint.hidden = false;
+        } catch (error) {
+            if (publicKeyInput.value !== text) return;
+            console.log("Invalid or incomplete public key:", error);
+            showParagraphError(
+                encryptError,
+                "Could not compute the fingerprint. Please check that the public key is valid.",
+            );
+        }
+    } catch (error) {
+        if (publicKeyInput.value !== text) return;
+        console.error("Public key import or validation failed:", error);
+        if (error instanceof ClavimitError) {
+            showParagraphError(encryptError, error.message);
+        } else {
+            showParagraphError(
+                encryptError,
+                "Could not import or validate public key.",
+            );
+        }
+    }
+});
+
 button.addEventListener("click", async () => {
     clearParagraphError(encryptError);
     clearStatus(encryptStatus);
@@ -393,7 +423,7 @@ button.addEventListener("click", async () => {
                 "No message to encrypt provided.",
             );
         }
-        const formatter = selectedFormat(formatChoice);
+        const formatter = selectedFormatEncryption(formatChoice);
         //const formatter = new V1Format();
         const enc = await formatter.encryptMessage(
             text,
@@ -425,6 +455,6 @@ button.addEventListener("click", async () => {
             senderPublicKeyInput.value = "";
             senderPublicKeyFile.value = "";
         }
-        resetFormatChoice(formatChoice);
+        resetEncryptionFormatChoice(formatChoice);
     }
 });

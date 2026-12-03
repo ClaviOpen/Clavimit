@@ -1,0 +1,49 @@
+import { ClavimitError } from "../exeptions.js";
+import {
+    getFormat,
+    DEFAULT_FORMAT,
+    availableFormats,
+} from "../messageFormats/index.js";
+
+export function selectedFormat(formatChoiceElement, radioName) {
+    const checked = formatChoiceElement.querySelector(
+        `input[name="${radioName}"]:checked`,
+    );
+    if (!checked) {
+        throw new ClavimitError(
+            "NO_FORMAT_SELECTED",
+            "Please select a message format.",
+        );
+    }
+    return getFormat(Number(checked.value));
+}
+
+export function resetFormatChoice(formatChoiceElement, radioName) {
+    const defaultRadio = formatChoiceElement.querySelector(
+        `input[name="${radioName}"][value="${DEFAULT_FORMAT.version}"]`,
+    );
+    defaultRadio.checked = true;
+}
+
+export function populateFormatChoices(formatChoice, radioName) {
+    for (const format of availableFormats()) {
+        const label = document.createElement("label");
+        label.className = "compose-option";
+
+        const radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = radioName;
+        radio.value = String(format.version);
+        radio.checked = format === DEFAULT_FORMAT;
+
+        const text = document.createElement("span");
+        const name = document.createElement("strong");
+        name.textContent = `Version ${format.version}`;
+        const detail = document.createElement("small");
+        detail.textContent = format.label;
+        text.append(name, detail);
+
+        label.append(radio, text);
+        formatChoice.append(label);
+    }
+}
