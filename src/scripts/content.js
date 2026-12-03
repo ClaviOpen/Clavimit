@@ -155,7 +155,6 @@ async function detectPrivateKeyHint() {
     } catch (error) {
         return "Paste your private key in PEM/PKCS#8 format or load it from a file.";
     }
-
     const format = await parseMessage(text).format;
     const hint = `Paste your ${format.keyHint.algorithm} private key in ${format.keyHint.privateEncoding} format, or load it from a file.`;
     return hint;
@@ -424,7 +423,6 @@ button.addEventListener("click", async () => {
             );
         }
         const formatter = selectedFormatEncryption(formatChoice);
-        //const formatter = new V1Format();
         const enc = await formatter.encryptMessage(
             text,
             publicKey,
@@ -442,7 +440,6 @@ button.addEventListener("click", async () => {
                 encryptError,
                 "Something unexpected went wrong.",
             );
-            //showEncryptError("Something unexpected went wrong.");
         }
     } finally {
         button.disabled = false;
