@@ -24,6 +24,7 @@ import {
 } from "./messageFormats/index.js";
 import { composeMessage } from "./messageFormats/messageFormat.js";
 import { ClavimitError } from "./exeptions.js";
+import { checkPrivateKeyShape } from "./ui/decryption.js";
 import {
     setStatus,
     clearStatus,
@@ -141,15 +142,6 @@ const privateKeyFile = document.getElementById("privateKeyFile");
 const publicKeyFile = document.getElementById("publicKeyFile");
 const senderPublicKeyFile = document.getElementById("senderPublicKeyFile");
 
-privateKeyFile.addEventListener("change", async () => {
-    const file = privateKeyFile.files[0];
-    if (!file) {
-        return;
-    }
-    const text = await file.text();
-    privateKeyInput.value = text;
-});
-
 publicKeyFile.addEventListener("change", async () => {
     clearParagraphError(encryptError);
     const file = publicKeyFile.files[0];
@@ -262,7 +254,47 @@ publicKeyInput.addEventListener("input", async () => {
 
 //
 
-// Email decryption handler
+// Email decryption
+async function detectPrivateKeyHint() {
+    let text;
+    try {
+        text = await getReceivedEmailText();
+    } catch (error) {
+        return "Paste your private key in PEM/PKCS#8 format or load it from a file.";
+    }
+
+    const format = await parseMessage(text).format;
+    const hint = `Paste your ${format.keyHint.algorithm} private key in ${format.keyHint.privateEncoding} format, or load it from a file.`;
+    return hint;
+}
+
+const decryptCard = document.getElementById("decryptCard");
+decryptCard.addEventListener("toggle", async () => {
+    const privateKeyHint = document.getElementById("privateKeyHint");
+    if (decryptCard.open) {
+        const hint = await detectPrivateKeyHint();
+        privateKeyHint.textContent = hint;
+    }
+});
+
+privateKeyFile.addEventListener("change", async () => {
+    const file = privateKeyFile.files[0];
+    if (!file) {
+        return;
+    }
+    const text = await file.text();
+    privateKeyInput.value = text;
+    privateKeyInput.dispatchEvent(new Event("input", { bubbles: true }));
+});
+
+privateKeyInput.addEventListener("input", () => {
+    clearParagraphError(decryptError);
+    const pem = privateKeyInput.value.trim();
+    if (!pem) return;
+    const problem = checkPrivateKeyShape(pem);
+    if (problem) showParagraphError(decryptError, problem);
+});
+
 const copyDecryptedTextButton = document.getElementById("copyDecryptedText");
 
 copyDecryptedTextButton.addEventListener("click", async () => {
