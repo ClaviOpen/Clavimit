@@ -33,7 +33,7 @@ export class RsaOap {
             message,
             aesKey,
         );
-        const encryptedKey = await constuctEncryptedAESKey(
+        const encryptedKey = await this.constuctEncryptedAESKey(
             aesKey,
             recipientRsaKey,
         );
@@ -49,7 +49,10 @@ export class RsaOap {
                     "The sender's public key could not be read.",
                 );
             }
-            senderEncKey = await constuctEncryptedAESKey(aesKey, senderRsaKey);
+            senderEncKey = await this.constuctEncryptedAESKey(
+                aesKey,
+                senderRsaKey,
+            );
         }
 
         return {
@@ -71,6 +74,12 @@ export class RsaOap {
             AesKey,
         );
         return encKey;
+    }
+
+    async constuctEncryptedAESKey(aesKey, publicKey) {
+        const rawKey = await this.symmetricScheme.exportKey(aesKey);
+        const encryptedKey = await this.encryptAESKey(publicKey, rawKey);
+        return toBase64(encryptedKey);
     }
 
     async decryptMessage(message, privateKeyPem) {
@@ -110,12 +119,21 @@ export class RsaOap {
         }
 
         const aesKey = await this.symmetricScheme.importKey(rawAesKey);
-
+        if (aesKey.algorithm.length !== 256) {
+            throw new ClavimitError(
+                "INVALID_AES_KEY_LENGTH",
+                "Expected a 256-bit AES key.",
+            );
+        }
         const iv = fromBase64(message.iv);
         const ciphertext = fromBase64(message.ciphertext);
 
         try {
-            const decrypted = await this.symmetricScheme.decrypt(aesKey, ciphertext, iv);
+            const decrypted = await this.symmetricScheme.decrypt(
+                aesKey,
+                ciphertext,
+                iv,
+            );
 
             return new TextDecoder().decode(decrypted);
         } catch (error) {
@@ -299,6 +317,10 @@ export const aesGcm = {
         );
     },
 
+    async exportKey(key) {
+        return await crypto.subtle.exportKey("raw", key);
+    },
+
     async encrypt(text, key) {
         const data = encoder.encode(text);
         const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -341,13 +363,6 @@ export const aesGcm = {
 };
 
 const encoder = new TextEncoder();
-
-export async function constuctEncryptedAESKey(aesKey, publicKey) {
-    const rawKey = await crypto.subtle.exportKey("raw", aesKey);
-    const scheme = new RsaOap(aesGcm);
-    const encryptedKey = await scheme.encryptAESKey(publicKey, rawKey);
-    return toBase64(encryptedKey);
-}
 
 function fromBase64(base64) {
     const binary = atob(base64);
