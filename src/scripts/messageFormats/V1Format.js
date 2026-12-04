@@ -1,12 +1,12 @@
 import { MessageFormat } from "./messageFormat.js";
-import { RsaOap, aesGcm } from "../cryptography.js";
+import { RsaOaep, aesGcm } from "../cryptography.js";
 
 export class V1Format extends MessageFormat {
     static #ALGORITHM = "AES-256-GCM";
     static #KEY_ALGORITHM = "RSA-OAEP-SHA256";
 
     constructor() {
-        const scheme = new RsaOap(aesGcm);
+        const scheme = new RsaOaep(aesGcm);
         super({
             version: 1,
             scheme: scheme,

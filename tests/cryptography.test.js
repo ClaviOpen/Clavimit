@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { computeFingerprint, RsaOap, aesGcm } from "#src/scripts/cryptography";
+import { computeFingerprint, RsaOaep, aesGcm } from "#src/scripts/cryptography";
 import { ClavimitError } from "#src/scripts/exeptions";
 
 function pemToDer(pem) {
@@ -50,7 +50,7 @@ function toPem(buffer, label) {
 }
 
 describe("encryption and decryption", () => {
-    const scheme = new RsaOap(aesGcm);
+    const scheme = new RsaOaep(aesGcm);
 
     it("encrypts and decrypts a message with the recipient key", async () => {
         const { publicKey, privateKey } = await generateKeyPair();
@@ -264,7 +264,7 @@ describe("encryption and decryption", () => {
 });
 
 describe("RSA public key validation", () => {
-    const scheme = new RsaOap(aesGcm);
+    const scheme = new RsaOaep(aesGcm);
     const createMockKey = ({
         modulusLength = 2048,
         publicExponent = [0x01, 0x00, 0x01],
@@ -337,7 +337,7 @@ describe("RSA public key validation", () => {
 });
 
 describe("Public key fingerprint", () => {
-    const scheme = new RsaOap(aesGcm);
+    const scheme = new RsaOaep(aesGcm);
     it("computes the expected SHA-256 SPKI fingerprint", async () => {
         const PK_PEM = `-----BEGIN PUBLIC KEY-----
 MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmwgWcmFpy9HtVEjpytJ8

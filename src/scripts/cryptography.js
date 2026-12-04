@@ -7,7 +7,7 @@
 
 import { ClavimitError } from "./exeptions.js";
 
-export class RsaOap {
+export class RsaOaep {
     static #MIN_RSA_ENC_EXPONENT = 65537n;
     static #MAX_RSA_ENC_EXPONENT = 1n << 256n;
     static #MIN_RSA_MODULUS = 2048;
@@ -274,7 +274,7 @@ export class RsaOap {
         if (key.type !== "public") {
             throw new Error("Expected an RSA public key.");
         }
-        if (algorithm.modulusLength < RsaOap.#MIN_RSA_MODULUS) {
+        if (algorithm.modulusLength < RsaOaep.#MIN_RSA_MODULUS) {
             throw new ClavimitError(
                 "RSA_MODULUS_TOO_SMALL",
                 "RSA modulus must be at least 2048 bits.",
@@ -288,8 +288,8 @@ export class RsaOap {
         }
 
         if (
-            exponent < RsaOap.#MIN_RSA_ENC_EXPONENT ||
-            exponent >= RsaOap.#MAX_RSA_ENC_EXPONENT ||
+            exponent < RsaOaep.#MIN_RSA_ENC_EXPONENT ||
+            exponent >= RsaOaep.#MAX_RSA_ENC_EXPONENT ||
             exponent % 2n === 0n
         ) {
             throw new ClavimitError(
