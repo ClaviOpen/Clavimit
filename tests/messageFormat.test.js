@@ -12,18 +12,12 @@ import {
 
 import { V1Format } from "#src/scripts/messageFormats/V1Format.js";
 
-import {
-    MESSAGE_BEGIN,
-    MESSAGE_END,
-    PAYLOAD_VERSION,
-    ALGORITHM,
-    KEY_ALGORITHM,
-} from "#src/scripts/config.js";
+import { MESSAGE_BEGIN, MESSAGE_END } from "#src/scripts/config.js";
 
 const validMessage = {
-    version: PAYLOAD_VERSION,
-    algorithm: ALGORITHM,
-    keyAlgorithm: KEY_ALGORITHM,
+    version: 1,
+    algorithm: "AES-256-GCM",
+    keyAlgorithm: "RSA-OAEP-SHA256",
 
     encryptedKeys: {
         recipient: "dummyRecipientEncryptedKey",
@@ -49,7 +43,7 @@ describe("deserialize", () => {
 
     it("throws INVALID_MESSAGE when the message format is invalid", () => {
         const invalidMessage = JSON.stringify({
-            version: PAYLOAD_VERSION,
+            version: 1,
         });
 
         expect(() => {

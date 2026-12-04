@@ -1,8 +1,10 @@
 import { MessageFormat } from "./messageFormat.js";
 import { RsaOap, aesGcm } from "../cryptography.js";
-import { PAYLOAD_VERSION, ALGORITHM, KEY_ALGORITHM } from "../config.js";
 
 export class V1Format extends MessageFormat {
+    static #ALGORITHM = "AES-256-GCM";
+    static #KEY_ALGORITHM = "RSA-OAEP-SHA256";
+
     constructor() {
         const scheme = new RsaOap(aesGcm);
         super({
@@ -25,8 +27,8 @@ export class V1Format extends MessageFormat {
         );
         return {
             version: this.version,
-            algorithm: "AES-256-GCM",
-            keyAlgorithm: "RSA-OAEP-SHA256",
+            algorithm: V1Format.#ALGORITHM,
+            keyAlgorithm: V1Format.#KEY_ALGORITHM,
             encryptedKeys: enc.encryptedKeys,
             iv: enc.iv,
             ciphertext: enc.ciphertext,
@@ -43,9 +45,9 @@ export class V1Format extends MessageFormat {
             return false;
         }
         return (
-            message.version === PAYLOAD_VERSION &&
-            message.algorithm === ALGORITHM &&
-            message.keyAlgorithm === KEY_ALGORITHM &&
+            message.version === this.version &&
+            message.algorithm === V1Format.#ALGORITHM &&
+            message.keyAlgorithm === V1Format.#KEY_ALGORITHM &&
             typeof message.encryptedKeys === "object" &&
             typeof message.encryptedKeys.recipient === "string" &&
             (message.encryptedKeys.sender === null ||

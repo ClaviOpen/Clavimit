@@ -6,13 +6,12 @@
 // implements no custom cryptographic primitives.
 
 import { ClavimitError } from "./exeptions.js";
-import {
-    MIN_RSA_ENC_EXPONENT,
-    MAX_RSA_ENC_EXPONENT,
-    MIN_RSA_MODULUS,
-} from "./config.js";
 
 export class RsaOap {
+    static #MIN_RSA_ENC_EXPONENT = 65537n;
+    static #MAX_RSA_ENC_EXPONENT = 1n << 256n;
+    static #MIN_RSA_MODULUS = 2048;
+
     constructor(symmetricScheme) {
         this.symmetricScheme = symmetricScheme;
     }
@@ -275,7 +274,7 @@ export class RsaOap {
         if (key.type !== "public") {
             throw new Error("Expected an RSA public key.");
         }
-        if (algorithm.modulusLength < MIN_RSA_MODULUS) {
+        if (algorithm.modulusLength < RsaOap.#MIN_RSA_MODULUS) {
             throw new ClavimitError(
                 "RSA_MODULUS_TOO_SMALL",
                 "RSA modulus must be at least 2048 bits.",
@@ -289,8 +288,8 @@ export class RsaOap {
         }
 
         if (
-            exponent < MIN_RSA_ENC_EXPONENT ||
-            exponent >= MAX_RSA_ENC_EXPONENT ||
+            exponent < RsaOap.#MIN_RSA_ENC_EXPONENT ||
+            exponent >= RsaOap.#MAX_RSA_ENC_EXPONENT ||
             exponent % 2n === 0n
         ) {
             throw new ClavimitError(

@@ -103,6 +103,8 @@ describe("encryption and decryption", () => {
             recipient.publicKey,
             sender.publicKey,
         );
+        expect(encrypted.encryptedKeys.recipient).toBeTruthy();
+        expect(encrypted.encryptedKeys.sender).toBeTruthy();
 
         const decrypted = await scheme.decryptMessage(
             encrypted,

@@ -5,13 +5,7 @@
 // Used by content.js between cryptography.js (raw encrypted data)
 // and emailParser.js (Gmail text content).
 
-import {
-    MESSAGE_BEGIN,
-    MESSAGE_END,
-    PAYLOAD_VERSION,
-    ALGORITHM,
-    KEY_ALGORITHM,
-} from "../config.js";
+import { MESSAGE_BEGIN, MESSAGE_END } from "../config.js";
 
 export function serializeMessage(message) {
     return JSON.stringify(message);

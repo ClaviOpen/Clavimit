@@ -336,8 +336,9 @@ publicKeyInput.addEventListener("input", async () => {
     if (!text.trim()) return;
 
     let key;
+    let formatter;
     try {
-        const formatter = selectedFormatEncryption(formatChoice);
+        formatter = selectedFormatEncryption(formatChoice);
         const scheme = formatter.scheme;
         key = await scheme.importPublicKey(text);
         if (publicKeyInput.value !== text) return;
@@ -348,7 +349,7 @@ publicKeyInput.addEventListener("input", async () => {
         return;
     }
     try {
-        scheme.validatePublicKey(key);
+        formatter.scheme.validatePublicKey(key);
         try {
             const fingerprint = await computeFingerprint(key);
             if (publicKeyInput.value !== text) return;
