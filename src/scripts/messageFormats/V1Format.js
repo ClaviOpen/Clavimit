@@ -1,0 +1,59 @@
+import { MessageFormat } from "./messageFormat.js";
+import { RsaOaep, aesGcm } from "../cryptography.js";
+
+export class V1Format extends MessageFormat {
+    static #ALGORITHM = "AES-256-GCM";
+    static #KEY_ALGORITHM = "RSA-OAEP-SHA256";
+
+    constructor() {
+        const scheme = new RsaOaep(aesGcm);
+        super({
+            version: 1,
+            scheme: scheme,
+            label: "RSA-OAP",
+            keyHint: {
+                algorithm: "RSA",
+                publicEncoding: "PEM/SPKI",
+                privateEncoding: "PEM/PKCS#8",
+            },
+        });
+    }
+
+    async encryptMessage(message, publicKeyPem, senderPublicKeyPem) {
+        const enc = await this.scheme.encryptMessage(
+            message,
+            publicKeyPem,
+            senderPublicKeyPem,
+        );
+        return {
+            version: this.version,
+            algorithm: V1Format.#ALGORITHM,
+            keyAlgorithm: V1Format.#KEY_ALGORITHM,
+            encryptedKeys: enc.encryptedKeys,
+            iv: enc.iv,
+            ciphertext: enc.ciphertext,
+        };
+    }
+
+    async decryptMessage(message, privateKeyPem) {
+        const dec = await this.scheme.decryptMessage(message, privateKeyPem);
+        return dec;
+    }
+
+    validateMessage(message) {
+        if (!message) {
+            return false;
+        }
+        return (
+            message.version === this.version &&
+            message.algorithm === V1Format.#ALGORITHM &&
+            message.keyAlgorithm === V1Format.#KEY_ALGORITHM &&
+            typeof message.encryptedKeys === "object" &&
+            typeof message.encryptedKeys.recipient === "string" &&
+            (message.encryptedKeys.sender === null ||
+                typeof message.encryptedKeys.sender === "string") &&
+            typeof message.iv === "string" &&
+            typeof message.ciphertext === "string"
+        );
+    }
+}

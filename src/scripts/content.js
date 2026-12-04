@@ -5,34 +5,40 @@
 // emailParser.js (reading/writing Gmail content), and
 // messageFormat.js (wrapping/unwrapping the Clavimit message format).
 
-import {
-    encryptMessage,
-    decryptMessage,
-    generateKeyPair,
-    validateRsaKeyForEncryption,
-    computeFingerprint,
-    importPublicKey,
-} from "./cryptography.js";
+import { computeFingerprint } from "./cryptography.js";
 import {
     getReceivedEmailText,
     setEmailText,
     getInputEmailText,
     openComposeWindow,
 } from "./emailParser.js";
-import { parseMessage, composeMessage } from "./messageFormat.js";
+import {
+    parseMessage,
+    getFormat,
+    DEFAULT_FORMAT,
+} from "./messageFormats/index.js";
+import { composeMessage } from "./messageFormats/messageFormat.js";
 import { ClavimitError } from "./exeptions.js";
+import { checkPrivateKeyShape } from "./ui/decryption.js";
+import {
+    setStatus,
+    clearStatus,
+    showParagraphError,
+    clearParagraphError,
+} from "./ui/dom.js";
+import { downloadPem } from "./ui/keyGeneration.js";
+import {
+    selectedFormatEncryption,
+    populateEncryotionFormatChoices,
+    resetEncryptionFormatChoice,
+    applyFormat,
+} from "./ui/encrypt.js";
 
-function setStatus(element, message, success = false) {
-    element.textContent = message;
-    element.hidden = false;
-    element.classList.toggle("operation-status--success", success);
-}
-
-function clearStatus(element) {
-    element.textContent = "";
-    element.hidden = true;
-    element.classList.remove("operation-status--success");
-}
+import {
+    populateKeygenFormatChoices,
+    selectedFormatKeygen,
+    resetKeygenFormatChoice,
+} from "./ui/keyGeneration.js";
 
 const encryptStatus = document.getElementById("encryptStatus");
 const decryptStatus = document.getElementById("decryptStatus");
@@ -40,28 +46,8 @@ const keyGenerationStatus = document.getElementById("keyGenerationStatus");
 
 const decryptError = document.getElementById("decryptError");
 
-function showParagraphError(element, message) {
-    element.textContent = message;
-    element.hidden = false;
-}
-
-function clearParagraphError(element) {
-    element.textContent = "";
-    element.hidden = true;
-}
-
 const encryptError = document.getElementById("encryptError");
 const senderPKError = document.getElementById("senderPKError");
-
-function downloadPem(filename, pem) {
-    const blob = new Blob([pem], { type: "application/x-pem-file" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = filename;
-    link.click();
-    URL.revokeObjectURL(url);
-}
 
 const button = document.getElementById("enc");
 const publicKeyInput = document.getElementById("publicKey");
@@ -82,32 +68,63 @@ const generatedKeys = document.getElementById("generatedKeys");
 const generatedPublicKey = document.getElementById("generatedPublicKey");
 const generatedPrivateKey = document.getElementById("generatedPrivateKey");
 
+function applyKeyGenerationFormat(format) {
+    generateRsaKeyPairButton.textContent = `Generate ${format.keyHint.algorithm} key pair`;
+    generatedPublicKey.value = "";
+    generatedPrivateKey.value = "";
+    document.getElementById("generatePublicKeyDiv").hidden = true;
+    document.getElementById("generatePrivateKeyDiv").hidden = true;
+    clearStatus(keyGenerationStatus);
+}
+const formatChoiceKeyGeneration = document.getElementById(
+    "formatChoiceKeyGeneration",
+);
+populateKeygenFormatChoices(formatChoiceKeyGeneration);
+
+formatChoiceKeyGeneration.addEventListener("change", () =>
+    applyKeyGenerationFormat(selectedFormatKeygen(formatChoiceKeyGeneration)),
+);
+applyKeyGenerationFormat(DEFAULT_FORMAT);
+
+let generatedFormat = null;
 generateRsaKeyPairButton.addEventListener("click", async () => {
+    const format = selectedFormatKeygen(formatChoiceKeyGeneration);
     clearStatus(keyGenerationStatus);
 
     generateRsaKeyPairButton.disabled = true;
     generateRsaKeyPairButton.textContent = "Generating key pair…";
     try {
-        const keyPair = await generateKeyPair();
+        const keyPair = await format.scheme.generateKeyPair();
         generatedPublicKey.value = keyPair.publicKey;
         generatedPrivateKey.value = keyPair.privateKey;
         document.getElementById("generatePublicKeyDiv").hidden = false;
         document.getElementById("generatePrivateKeyDiv").hidden = false;
         setStatus(keyGenerationStatus, "✓ Key pair generated", true);
+        generatedFormat = format;
+    } catch (error) {
+        console.error("Key generation failed:", error);
+        setStatus(
+            keyGenerationStatus,
+            "Could not generate the key pair.",
+            false,
+        );
     } finally {
         generateRsaKeyPairButton.disabled = false;
         generateRsaKeyPairButton.textContent = "Generate RSA key pair";
+        resetKeygenFormatChoice(formatChoiceKeyGeneration);
     }
 });
 
 document.getElementById("downloadPublicKey").addEventListener("click", () => {
-    downloadPem("clavimit-public.pem", generatedPublicKey.value);
+    const filename = `clavimit-${generatedFormat.keyHint.algorithm.toLowerCase()}-public.pem`;
+    downloadPem(filename, generatedPublicKey.value);
     generatedPublicKey.value = "";
     document.getElementById("generatePublicKeyDiv").hidden = true;
 });
 
 document.getElementById("downloadPrivateKey").addEventListener("click", () => {
-    downloadPem("clavimit-private.pem", generatedPrivateKey.value);
+    const filename = `clavimit-${generatedFormat.keyHint.algorithm.toLowerCase()}-private.pem`;
+    downloadPem(filename, generatedPrivateKey.value);
     generatedPrivateKey.value = "";
     document.getElementById("generatePrivateKeyDiv").hidden = true;
 });
@@ -126,18 +143,28 @@ gmailCompose.addEventListener("change", () => {
 });
 //
 
-// Encryption with sender public key
-encryptWithSenderKeyCheckBox.addEventListener("change", () => {
-    const encryptWithSenderKeyDiv = document.getElementById(
-        "encryptWithSenderPublicKeyDiv",
-    );
-    encryptWithSenderKeyDiv.hidden = !encryptWithSenderKeyCheckBox.checked;
-});
-
-// Import RSA keys
+// Email decryption
 const privateKeyFile = document.getElementById("privateKeyFile");
-const publicKeyFile = document.getElementById("publicKeyFile");
-const senderPublicKeyFile = document.getElementById("senderPublicKeyFile");
+async function detectPrivateKeyHint() {
+    let text;
+    try {
+        text = await getReceivedEmailText();
+        const format = await parseMessage(text).format;
+        const hint = `Paste your ${format.keyHint.algorithm} private key in ${format.keyHint.privateEncoding} format, or load it from a file.`;
+        return hint;
+    } catch (error) {
+        return "Paste your private key in PEM/PKCS#8 format or load it from a file.";
+    }
+}
+
+const decryptCard = document.getElementById("decryptCard");
+decryptCard.addEventListener("toggle", async () => {
+    const privateKeyHint = document.getElementById("privateKeyHint");
+    if (decryptCard.open) {
+        const hint = await detectPrivateKeyHint();
+        privateKeyHint.textContent = hint;
+    }
+});
 
 privateKeyFile.addEventListener("change", async () => {
     const file = privateKeyFile.files[0];
@@ -146,6 +173,97 @@ privateKeyFile.addEventListener("change", async () => {
     }
     const text = await file.text();
     privateKeyInput.value = text;
+    privateKeyInput.dispatchEvent(new Event("input", { bubbles: true }));
+});
+
+privateKeyInput.addEventListener("input", () => {
+    clearParagraphError(decryptError);
+    const pem = privateKeyInput.value.trim();
+    if (!pem) return;
+    const problem = checkPrivateKeyShape(pem);
+    if (problem) showParagraphError(decryptError, problem);
+});
+
+const copyDecryptedTextButton = document.getElementById("copyDecryptedText");
+
+copyDecryptedTextButton.addEventListener("click", async () => {
+    await navigator.clipboard.writeText(decryptedText.value);
+});
+decryptButton.addEventListener("click", async () => {
+    clearParagraphError(decryptError);
+    document.getElementById("decryptionResultArea").hidden = true;
+    clearStatus(decryptStatus);
+    try {
+        const privateKey = privateKeyInput.value.trim();
+
+        if (!privateKey) {
+            throw new ClavimitError(
+                "EMPTY_PRIVATE_KEY",
+                "Please enter your private key.",
+            );
+        }
+        const text = await getReceivedEmailText();
+        const parsed = parseMessage(text);
+        const formatter = parsed.format;
+        const plaintext = await formatter.decryptMessage(
+            parsed.message,
+            privateKey,
+        );
+        decryptedText.value = plaintext;
+        document.getElementById("decryptionResultArea").hidden = false;
+        setStatus(decryptStatus, "✓ Message decrypted", true);
+    } catch (error) {
+        console.error("Decryption error:", error);
+
+        if (error instanceof ClavimitError) {
+            showParagraphError(decryptError, error.message);
+        } else {
+            showParagraphError(
+                decryptError,
+                "Something went wrong while decrypting the message.",
+            );
+        }
+    } finally {
+        decryptButton.disabled = false;
+        decryptButton.textContent = "Decrypt Email";
+        privateKeyInput.value = "";
+        privateKeyFile.value = "";
+    }
+});
+
+// Email encryption
+const publicKeyFile = document.getElementById("publicKeyFile");
+const senderPublicKeyFile = document.getElementById("senderPublicKeyFile");
+
+let formatChoice = document.getElementById("formatChoice");
+populateEncryotionFormatChoices(formatChoice);
+
+const keyHintText = document.getElementById("publicKeyHint");
+const senderKeyHintText = document.getElementById("senderPublicKeyHint");
+
+formatChoice.addEventListener("change", (e) => {
+    if (e.target.name !== "messageFormat") return;
+
+    applyFormat(
+        getFormat(Number(e.target.value)),
+        [publicKeyInput, senderPublicKeyInput],
+        keyHintText,
+        senderKeyHintText,
+    );
+});
+
+applyFormat(
+    DEFAULT_FORMAT,
+    [publicKeyInput, senderPublicKeyInput],
+    keyHintText,
+    senderKeyHintText,
+);
+
+encryptWithSenderKeyCheckBox.addEventListener("change", () => {
+    const encryptWithSenderKeyDiv = document.getElementById(
+        "encryptWithSenderPublicKeyDiv",
+    );
+    encryptWithSenderKeyDiv.hidden = !encryptWithSenderKeyCheckBox.checked;
 });
 
 publicKeyFile.addEventListener("change", async () => {
@@ -178,12 +296,14 @@ senderPublicKeyFile.addEventListener("change", async () => {
 
 senderPublicKeyInput.addEventListener("input", async () => {
     clearParagraphError(senderPKError);
+    const formatter = selectedFormatEncryption(formatChoice);
+    const scheme = formatter.scheme;
     const text = senderPublicKeyInput.value;
     if (!text.trim()) return;
 
     let key;
     try {
-        key = await importPublicKey(text);
+        key = await scheme.importPublicKey(text);
         if (senderPublicKeyInput.value !== text) return;
     } catch (error) {
         if (senderPublicKeyInput.value !== text) return;
@@ -192,7 +312,7 @@ senderPublicKeyInput.addEventListener("input", async () => {
         return;
     }
     try {
-        validateRsaKeyForEncryption(key);
+        scheme.validatePublicKey(key);
     } catch (error) {
         if (senderPublicKeyInput.value !== text) return;
 
@@ -216,8 +336,11 @@ publicKeyInput.addEventListener("input", async () => {
     if (!text.trim()) return;
 
     let key;
+    let formatter;
     try {
-        key = await importPublicKey(text);
+        formatter = selectedFormatEncryption(formatChoice);
+        const scheme = formatter.scheme;
+        key = await scheme.importPublicKey(text);
         if (publicKeyInput.value !== text) return;
     } catch (error) {
         if (publicKeyInput.value !== text) return;
@@ -226,7 +349,7 @@ publicKeyInput.addEventListener("input", async () => {
         return;
     }
     try {
-        validateRsaKeyForEncryption(key);
+        formatter.scheme.validatePublicKey(key);
         try {
             const fingerprint = await computeFingerprint(key);
             if (publicKeyInput.value !== text) return;
@@ -254,60 +377,7 @@ publicKeyInput.addEventListener("input", async () => {
     }
 });
 
-//
-
-// Email decryption handler
-const copyDecryptedTextButton = document.getElementById("copyDecryptedText");
-
-copyDecryptedTextButton.addEventListener("click", async () => {
-    await navigator.clipboard.writeText(decryptedText.value);
-});
-decryptButton.addEventListener("click", async () => {
-    //clearDecryptError();
-    clearParagraphError(decryptError);
-    document.getElementById("decryptionResultArea").hidden = true;
-    clearStatus(decryptStatus);
-    try {
-        const privateKey = privateKeyInput.value.trim();
-
-        if (!privateKey) {
-            throw new ClavimitError(
-                "EMPTY_PRIVATE_KEY",
-                "Please enter your private key.",
-            );
-        }
-        const text = await getReceivedEmailText();
-        const message = parseMessage(text);
-        const plaintext = await decryptMessage(message, privateKey);
-        decryptedText.value = plaintext;
-        document.getElementById("decryptionResultArea").hidden = false;
-        setStatus(decryptStatus, "✓ Message decrypted", true);
-    } catch (error) {
-        console.error("Decryption error:", error);
-
-        if (error instanceof ClavimitError) {
-            showParagraphError(decryptError, error.message);
-            //showDecryptError(error.message);
-        } else {
-            showParagraphError(
-                decryptError,
-                "Something went wrong while decrypting the message.",
-            );
-            // showDecryptError(
-            //     "Something went wrong while decrypting the message.",
-            // );
-        }
-    } finally {
-        decryptButton.disabled = false;
-        decryptButton.textContent = "Decrypt Email";
-        privateKeyInput.value = "";
-        privateKeyFile.value = "";
-    }
-});
-
-// Email encryption handler
 button.addEventListener("click", async () => {
-    //clearEncryptError();
     clearParagraphError(encryptError);
     clearStatus(encryptStatus);
     clearParagraphError(senderPKError);
@@ -345,11 +415,6 @@ button.addEventListener("click", async () => {
         } else {
             text = await getInputEmailText();
         }
-        setStatus(
-            encryptStatus,
-            "✓ Encrypted message inserted into Gmail",
-            true,
-        );
 
         if (!text?.trim()) {
             throw new ClavimitError(
@@ -357,9 +422,19 @@ button.addEventListener("click", async () => {
                 "No message to encrypt provided.",
             );
         }
-        const enc = await encryptMessage(text, publicKey, senderPublicKey);
+        const formatter = selectedFormatEncryption(formatChoice);
+        const enc = await formatter.encryptMessage(
+            text,
+            publicKey,
+            senderPublicKey,
+        );
         const message = composeMessage(enc);
         await setEmailText(message);
+        setStatus(
+            encryptStatus,
+            "✓ Encrypted message inserted into Gmail",
+            true,
+        );
     } catch (error) {
         console.error("Encryption error:", error);
 
@@ -370,7 +445,6 @@ button.addEventListener("click", async () => {
                 encryptError,
                 "Something unexpected went wrong.",
             );
-            //showEncryptError("Something unexpected went wrong.");
         }
     } finally {
         button.disabled = false;
@@ -383,5 +457,6 @@ button.addEventListener("click", async () => {
             senderPublicKeyInput.value = "";
             senderPublicKeyFile.value = "";
         }
+        resetEncryptionFormatChoice(formatChoice);
     }
 });
