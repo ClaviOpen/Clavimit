@@ -1,10 +1,4 @@
 import { describe, it, expect } from "vitest";
-
-// import {
-//     deserializeMessage,
-//     validateMessage,
-// } from "#src/scripts/messageFormats/messageFormat.js";
-
 import {
     parseMessage,
     deserializeMessage,

@@ -5,7 +5,7 @@
 // emailParser.js (reading/writing Gmail content), and
 // messageFormat.js (wrapping/unwrapping the Clavimit message format).
 
-import { computeFingerprint } from "./cryptography.js";
+import { computeFingerprint } from "./cryptography/utils.js";
 import {
     getReceivedEmailText,
     setEmailText,
@@ -302,7 +302,7 @@ senderPublicKeyInput.addEventListener("input", async () => {
 
     let key;
     try {
-        key = await encryptionScheme.importPublicKey(text);
+        key = await formatter.encryptionScheme.importPublicKey(text);
         if (senderPublicKeyInput.value !== text) return;
     } catch (error) {
         if (senderPublicKeyInput.value !== text) return;
@@ -311,7 +311,7 @@ senderPublicKeyInput.addEventListener("input", async () => {
         return;
     }
     try {
-        encryptionScheme.validatePublicKey(key);
+        formatter.encryptionScheme.validatePublicKey(key);
     } catch (error) {
         if (senderPublicKeyInput.value !== text) return;
 

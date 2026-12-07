@@ -1,11 +1,10 @@
-// Core cryptographic operations for Clavimit.
-// Handles AES-256-GCM message encryption/decryption and RSA-OAEP key
-// wrapping/unwrapping using the browser's native Web Crypto API, plus
-// PEM import/export and RSA key pair generation. Used by content.js
-// to encrypt/decrypt Gmail messages. Contains no network calls and
-// implements no custom cryptographic primitives.
+// Handles RSA-OAEP key wrapping/unwrapping using the browser's native
+// Web Crypto API, plus PEM import/export and RSA key pair generation.
+// Used by content.js to encrypt/decrypt Gmail messages. Contains no
+// network calls and
 
-import { ClavimitError } from "./exeptions.js";
+import { ClavimitError } from "../exeptions.js";
+import { toBase64, toPem, fromBase64 } from "./utils.js";
 
 class Rsa {
     static #MIN_RSA_ENC_EXPONENT = 65537n;
@@ -491,110 +490,4 @@ export class RsaPss {
     validatePublicKey(key) {
         return Rsa.validatePublicKey(key, "RSA-PSS");
     }
-}
-
-export const aesGcm = {
-    async importKey(rawkey) {
-        return await crypto.subtle.importKey(
-            "raw",
-            rawkey,
-            {
-                name: "AES-GCM",
-            },
-            false,
-            ["decrypt"],
-        );
-    },
-
-    async exportKey(key) {
-        return await crypto.subtle.exportKey("raw", key);
-    },
-
-    async encrypt(text, key) {
-        const data = encoder.encode(text);
-        const iv = crypto.getRandomValues(new Uint8Array(12));
-        const encrypted = await crypto.subtle.encrypt(
-            {
-                name: "AES-GCM",
-                iv: iv,
-            },
-            key,
-            data,
-        );
-
-        return {
-            ciphertext: toBase64(encrypted),
-            iv: toBase64(iv),
-        };
-    },
-
-    async decrypt(key, ciphertext, iv) {
-        return await crypto.subtle.decrypt(
-            {
-                name: "AES-GCM",
-                iv: iv,
-            },
-            key,
-            ciphertext,
-        );
-    },
-
-    async generateAESKey() {
-        return await crypto.subtle.generateKey(
-            {
-                name: "AES-GCM",
-                length: 256,
-            },
-            true,
-            ["encrypt", "decrypt"],
-        );
-    },
-};
-
-const encoder = new TextEncoder();
-
-function fromBase64(base64) {
-    const binary = atob(base64);
-
-    const bytes = new Uint8Array(binary.length);
-
-    for (let i = 0; i < binary.length; i++) {
-        bytes[i] = binary.charCodeAt(i);
-    }
-
-    return bytes;
-}
-
-function toBase64(data) {
-    const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
-
-    let binary = "";
-
-    for (const byte of bytes) {
-        binary += String.fromCharCode(byte);
-    }
-
-    return btoa(binary);
-}
-
-function toPem(buffer, label) {
-    const bytes = new Uint8Array(buffer);
-
-    let binary = "";
-    for (const byte of bytes) {
-        binary += String.fromCharCode(byte);
-    }
-
-    const base64 = btoa(binary);
-    const lines = base64.match(/.{1,64}/g).join("\n");
-
-    return `-----BEGIN ${label}-----\n${lines}\n-----END ${label}-----`;
-}
-
-export async function computeFingerprint(publicKey) {
-    const spki = await crypto.subtle.exportKey("spki", publicKey);
-    const digest = await crypto.subtle.digest("SHA-256", spki);
-    return Array.from(new Uint8Array(digest))
-        .map((byte) => byte.toString(16).padStart(2, "0"))
-        .join("");
 }

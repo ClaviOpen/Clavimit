@@ -1,5 +1,6 @@
 import { MessageFormat } from "./messageFormat.js";
-import { RsaOaep, aesGcm } from "../cryptography.js";
+import { RsaOaep } from "../cryptography/rsa.js";
+import { aesGcm } from "../cryptography/aes.js";
 
 export class V1Format extends MessageFormat {
     static #ALGORITHM = "AES-256-GCM";
