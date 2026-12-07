@@ -9,7 +9,8 @@ export class V1Format extends MessageFormat {
         const scheme = new RsaOaep(aesGcm);
         super({
             version: 1,
-            scheme: scheme,
+            encryptionScheme: scheme,
+            signatureScheme: null,
             label: "RSA-OAP",
             keyHint: {
                 algorithm: "RSA",
@@ -20,7 +21,7 @@ export class V1Format extends MessageFormat {
     }
 
     async encryptMessage(message, publicKeyPem, senderPublicKeyPem) {
-        const enc = await this.scheme.encryptMessage(
+        const enc = await this.encryptionScheme.encryptMessage(
             message,
             publicKeyPem,
             senderPublicKeyPem,
@@ -36,7 +37,10 @@ export class V1Format extends MessageFormat {
     }
 
     async decryptMessage(message, privateKeyPem) {
-        const dec = await this.scheme.decryptMessage(message, privateKeyPem);
+        const dec = await this.encryptionScheme.decryptMessage(
+            message,
+            privateKeyPem,
+        );
         return dec;
     }
 

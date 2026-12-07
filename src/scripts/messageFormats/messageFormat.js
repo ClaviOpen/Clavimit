@@ -20,12 +20,19 @@ ${MESSAGE_END}`;
 }
 
 export class MessageFormat {
-    constructor({ version, scheme, label, keyHint }) {
+    constructor({
+        version,
+        encryptionScheme,
+        signatureScheme,
+        label,
+        keyHint,
+    }) {
         if (new.target === MessageFormat) {
             throw new TypeError("MessageFormat is abstract; subclass it.");
         }
         this.version = version;
-        this.scheme = scheme;
+        this.encryptionScheme = encryptionScheme;
+        this.signatureScheme = signatureScheme;
         this.label = label;
         this.keyHint = keyHint;
         Object.freeze(this);

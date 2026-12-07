@@ -94,7 +94,7 @@ generateRsaKeyPairButton.addEventListener("click", async () => {
     generateRsaKeyPairButton.disabled = true;
     generateRsaKeyPairButton.textContent = "Generating key pair…";
     try {
-        const keyPair = await format.scheme.generateKeyPair();
+        const keyPair = await format.encryptionScheme.generateKeyPair();
         generatedPublicKey.value = keyPair.publicKey;
         generatedPrivateKey.value = keyPair.privateKey;
         document.getElementById("generatePublicKeyDiv").hidden = false;
@@ -297,13 +297,12 @@ senderPublicKeyFile.addEventListener("change", async () => {
 senderPublicKeyInput.addEventListener("input", async () => {
     clearParagraphError(senderPKError);
     const formatter = selectedFormatEncryption(formatChoice);
-    const scheme = formatter.scheme;
     const text = senderPublicKeyInput.value;
     if (!text.trim()) return;
 
     let key;
     try {
-        key = await scheme.importPublicKey(text);
+        key = await encryptionScheme.importPublicKey(text);
         if (senderPublicKeyInput.value !== text) return;
     } catch (error) {
         if (senderPublicKeyInput.value !== text) return;
@@ -312,7 +311,7 @@ senderPublicKeyInput.addEventListener("input", async () => {
         return;
     }
     try {
-        scheme.validatePublicKey(key);
+        encryptionScheme.validatePublicKey(key);
     } catch (error) {
         if (senderPublicKeyInput.value !== text) return;
 
@@ -339,8 +338,7 @@ publicKeyInput.addEventListener("input", async () => {
     let formatter;
     try {
         formatter = selectedFormatEncryption(formatChoice);
-        const scheme = formatter.scheme;
-        key = await scheme.importPublicKey(text);
+        key = await formatter.encryptionScheme.importPublicKey(text);
         if (publicKeyInput.value !== text) return;
     } catch (error) {
         if (publicKeyInput.value !== text) return;
@@ -349,7 +347,7 @@ publicKeyInput.addEventListener("input", async () => {
         return;
     }
     try {
-        formatter.scheme.validatePublicKey(key);
+        formatter.encryptionScheme.validatePublicKey(key);
         try {
             const fingerprint = await computeFingerprint(key);
             if (publicKeyInput.value !== text) return;
