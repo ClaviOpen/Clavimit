@@ -81,9 +81,6 @@ class Rsa {
 }
 
 export class RsaOaep {
-    static #MIN_RSA_ENC_EXPONENT = 65537n;
-    static #MAX_RSA_ENC_EXPONENT = 1n << 256n;
-    static #MIN_RSA_MODULUS = 2048;
 
     constructor(symmetricScheme) {
         this.symmetricScheme = symmetricScheme;
@@ -327,7 +324,7 @@ export class RsaOaep {
             privateKey: toPem(privateKeyBuffer, "PRIVATE KEY"),
         };
     }
-    
+
     validatePublicKey(key) {
         return Rsa.validatePublicKey(key, "RSA-OAEP");
     }
