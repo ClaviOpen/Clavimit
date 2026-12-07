@@ -7,6 +7,79 @@
 
 import { ClavimitError } from "./exeptions.js";
 
+class Rsa {
+    static #MIN_RSA_ENC_EXPONENT = 65537n;
+    static #MAX_RSA_ENC_EXPONENT = 1n << 256n;
+    static #MIN_RSA_MODULUS = 2048;
+
+    static #RSA_KEY_USAGES = {
+        "RSA-OAEP": {
+            public: ["encrypt"],
+            private: ["decrypt"],
+        },
+        "RSA-PSS": {
+            public: ["verify"],
+            private: ["sign"],
+        },
+    };
+
+    static async generateKeyPair(algorithm) {
+        if (!Object.hasOwn(Rsa.#RSA_KEY_USAGES, algorithm)) {
+            throw new Error("Unsupported RSA algorithm");
+        }
+
+        const usages = RSA_KEY_USAGES[algorithm];
+
+        return crypto.subtle.generateKey(
+            {
+                name: algorithm,
+                modulusLength: 4096,
+                publicExponent: new Uint8Array([1, 0, 1]),
+                hash: "SHA-256",
+            },
+            true,
+            [...usages.public, ...usages.private],
+        );
+    }
+
+    static validatePublicKey(key, algType) {
+        const algorithm = key.algorithm;
+        if (algorithm.name !== algType) {
+            throw new Error(`Expected an ${algType} key.`);
+        }
+
+        if (key.type !== "public") {
+            throw new Error("Expected an RSA public key.");
+        }
+        if (algorithm.modulusLength < Rsa.#MIN_RSA_MODULUS) {
+            throw new ClavimitError(
+                "RSA_MODULUS_TOO_SMALL",
+                "RSA modulus must be at least 2048 bits.",
+            );
+        }
+
+        const exponentBytes = new Uint8Array(algorithm.publicExponent);
+        let exponent = 0n;
+        for (const byte of exponentBytes) {
+            exponent = (exponent << 8n) | BigInt(byte);
+        }
+
+        if (
+            exponent < Rsa.#MIN_RSA_ENC_EXPONENT ||
+            exponent >= Rsa.#MAX_RSA_ENC_EXPONENT ||
+            exponent % 2n === 0n
+        ) {
+            throw new ClavimitError(
+                "RSA_EXPONENT_INVALID",
+                "RSA public exponent does not meet security requirements.",
+            );
+        }
+        if (algorithm.hash.name !== "SHA-256") {
+            throw new Error(`"${algType} must use SHA-256.`);
+        }
+    }
+}
+
 export class RsaOaep {
     static #MIN_RSA_ENC_EXPONENT = 65537n;
     static #MAX_RSA_ENC_EXPONENT = 1n << 256n;
@@ -238,17 +311,171 @@ export class RsaOaep {
     }
 
     async generateKeyPair() {
-        const { publicKey, privateKey } = await crypto.subtle.generateKey(
-            {
-                name: "RSA-OAEP",
-                modulusLength: 4096,
-                publicExponent: new Uint8Array([1, 0, 1]),
-                hash: "SHA-256",
-            },
-            true,
-            ["encrypt", "decrypt"],
+        const { publicKey, privateKey } = await Rsa.generateKeyPair("RSA-OAEP");
+        const publicKeyBuffer = await crypto.subtle.exportKey(
+            "spki",
+            publicKey,
         );
 
+        const privateKeyBuffer = await crypto.subtle.exportKey(
+            "pkcs8",
+            privateKey,
+        );
+
+        return {
+            publicKey: toPem(publicKeyBuffer, "PUBLIC KEY"),
+            privateKey: toPem(privateKeyBuffer, "PRIVATE KEY"),
+        };
+    }
+    
+    validatePublicKey(key) {
+        return Rsa.validatePublicKey(key, "RSA-OAEP");
+    }
+}
+
+export class RsaPss {
+    constructor(symmetricScheme) {
+        this.symmetricScheme = symmetricScheme;
+    }
+
+    async signMessage(message, privateKeyPem) {
+        let senderRsaKey;
+        try {
+            senderRsaKey = await this.importPrivateKey(privateKeyPem);
+        } catch {
+            throw new ClavimitError(
+                "INVALID_SENDER_PRIVATE_KEY",
+                "The sender's private key could not be read.",
+            );
+        }
+        return crypto.subtle.sign(
+            {
+                name: "RSA-PSS",
+                saltLength: 32,
+            },
+            senderRsaKey,
+            message,
+        );
+    }
+
+    async verify(signature, publicKeyPem, plainData) {
+        let publicKey;
+        try {
+            publicKey = await this.importPublicKey(publicKeyPem);
+            this.validatePublicKey(publicKey);
+        } catch {
+            throw new ClavimitError(
+                "INVALID_SENDER_PUBLIC_KEY",
+                "The sender's public key could not be read.",
+            );
+        }
+        return crypto.subtle.verify(
+            {
+                name: "RSA-PSS",
+                saltLength: 32,
+            },
+            publicKey,
+            signature,
+            plainData,
+        );
+    }
+
+    async importPublicKey(pem) {
+        try {
+            if (
+                !pem.includes("-----BEGIN PUBLIC KEY-----") ||
+                !pem.includes("-----END PUBLIC KEY-----")
+            ) {
+                throw new ClavimitError(
+                    "INVALID_PUBLIC_KEY",
+                    "The public key could not be read. Expected -----BEGIN PUBLIC KEY-----",
+                );
+            }
+
+            const cleanPem = pem
+                .replace("-----BEGIN PUBLIC KEY-----", "")
+                .replace("-----END PUBLIC KEY-----", "")
+                .replace(/\s+/g, "");
+
+            const invalid = cleanPem.match(/[^A-Za-z0-9+/=]/g);
+
+            if (invalid) {
+                console.log("Invalid characters:", invalid);
+                throw new Error(
+                    "Public key contains invalid Base64 characters",
+                );
+            }
+
+            if (cleanPem.length % 4 !== 0) {
+                throw new Error(`Invalid Base64 length: ${cleanPem.length}`);
+            }
+
+            const binary = atob(cleanPem);
+            const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+            const key = await crypto.subtle.importKey(
+                "spki",
+                bytes.buffer,
+                {
+                    name: "RSA-PSS",
+                    hash: "SHA-256",
+                },
+                true,
+                ["verify"],
+            );
+
+            return key;
+        } catch (error) {
+            console.error("Public key import failed:", error);
+
+            throw new ClavimitError(
+                "INVALID_PUBLIC_KEY",
+                "The public key could not be read.",
+            );
+        }
+    }
+
+    async importPrivateKey(pem) {
+        try {
+            if (
+                !pem.includes("-----BEGIN PRIVATE KEY-----") ||
+                !pem.includes("-----END PRIVATE KEY-----")
+            ) {
+                throw new ClavimitError(
+                    "INVALID_PRIVATE_KEY",
+                    "The private key could not be read. Expected -----BEGIN PRIVATE KEY-----",
+                );
+            }
+            const cleanPem = pem
+                .replace("-----BEGIN PRIVATE KEY-----", "")
+                .replace("-----END PRIVATE KEY-----", "")
+                .replace(/\s+/g, "");
+
+            const binary = atob(cleanPem);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+
+            return await crypto.subtle.importKey(
+                "pkcs8",
+                bytes.buffer,
+                {
+                    name: "RSA-PSS",
+                    hash: "SHA-256",
+                },
+                false,
+                ["sign"],
+            );
+        } catch (error) {
+            throw new ClavimitError(
+                "INVALID_PRIVATE_KEY",
+                "The private key could not be read.",
+            );
+        }
+    }
+
+    async generateKeyPair() {
+        const { publicKey, privateKey } = await Rsa.generateKeyPair("RSA-PSS");
         const publicKeyBuffer = await crypto.subtle.exportKey(
             "spki",
             publicKey,
@@ -266,40 +493,7 @@ export class RsaOaep {
     }
 
     validatePublicKey(key) {
-        const algorithm = key.algorithm;
-        if (algorithm.name !== "RSA-OAEP") {
-            throw new Error("Expected an RSA-OAEP key.");
-        }
-
-        if (key.type !== "public") {
-            throw new Error("Expected an RSA public key.");
-        }
-        if (algorithm.modulusLength < RsaOaep.#MIN_RSA_MODULUS) {
-            throw new ClavimitError(
-                "RSA_MODULUS_TOO_SMALL",
-                "RSA modulus must be at least 2048 bits.",
-            );
-        }
-
-        const exponentBytes = new Uint8Array(algorithm.publicExponent);
-        let exponent = 0n;
-        for (const byte of exponentBytes) {
-            exponent = (exponent << 8n) | BigInt(byte);
-        }
-
-        if (
-            exponent < RsaOaep.#MIN_RSA_ENC_EXPONENT ||
-            exponent >= RsaOaep.#MAX_RSA_ENC_EXPONENT ||
-            exponent % 2n === 0n
-        ) {
-            throw new ClavimitError(
-                "RSA_EXPONENT_INVALID",
-                "RSA public exponent does not meet security requirements.",
-            );
-        }
-        if (algorithm.hash.name !== "SHA-256") {
-            throw new Error("RSA-OAEP must use SHA-256.");
-        }
+        return Rsa.validatePublicKey(key, "RSA-PSS");
     }
 }
 
