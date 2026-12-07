@@ -81,7 +81,6 @@ class Rsa {
 }
 
 export class RsaOaep {
-
     constructor(symmetricScheme) {
         this.symmetricScheme = symmetricScheme;
     }
