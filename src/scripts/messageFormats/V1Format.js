@@ -22,7 +22,7 @@ export class V1Format extends MessageFormat {
     }
 
     async encryptMessage(message, publicKeyPem, senderPublicKeyPem) {
-        const enc = await this.encryptionScheme.encryptMessage(
+        const enc = await this.encryption.encryptMessage(
             message,
             publicKeyPem,
             senderPublicKeyPem,
@@ -38,7 +38,7 @@ export class V1Format extends MessageFormat {
     }
 
     async decryptMessage(message, privateKeyPem) {
-        const dec = await this.encryptionScheme.decryptMessage(
+        const dec = await this.encryption.decryptMessage(
             message,
             privateKeyPem,
         );

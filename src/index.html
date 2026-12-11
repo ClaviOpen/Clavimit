@@ -32,15 +32,17 @@
 
 			<div class="card-content">
 
-				<label for="privateKey">
-					Private Key
-				</label>
-
+				<label for="privateKey">Private Key</label>
 				<p id="privateKeyHint"></p>
-
 				<input type="file" id="privateKeyFile" accept=".pem,.key,.txt">
 				<p id="decryptError" class="error-message" role="alert" hidden></p>
 				<textarea id="privateKey" rows="8" placeholder="-----BEGIN PRIVATE KEY-----"></textarea>
+				<div id="signingPublicKeyContainer" hidden>
+					<label for="signingPublicKey">The sender signing public Key</label>
+					<p id="signingPublicKeyHint"></p>
+					<input type="file" id="signingPublicFile" accept=".pem,.key,.txt">
+					<textarea id="signingPrivateKey" rows="8" placeholder="-----BEGIN PUBLIC KEY-----"></textarea>
+				</div>
 
 				<button id="dec">
 					Decrypt Email
@@ -77,16 +79,19 @@
 					<legend>Message format</legend>
 				</fieldset>
 
-				<label for="publicKey">
-					Recipient Public Key
-				</label>
-
+				<label for="publicKey">Recipient Public Key</label>
 				<p id="publicKeyHint"></p>
-
 				<input type="file" id="publicKeyFile" accept=".pem,.key,.txt">
 				<p id="publicKeyFingerPrint" class="public-key-fingerprint" hidden></p>
 				<p id="encryptError" class="error-message" hidden></p>
 				<textarea id="publicKey" rows="8" placeholder="-----BEGIN PUBLIC KEY-----"></textarea>
+				<div id="signingPrivateKeyContainer" hidden>
+					<label for="signingPrivateKey">Your Signing Private Key</label>
+					<p id="signingPrivateKeyHint"></p>
+					<input type="file" id="signingPrivateKeyFile" accept=".pem,.key,.txt">
+					<textarea id="signingPrivateKey" rows="8" placeholder="-----BEGIN PRIVATE KEY-----"></textarea>
+				</div>
+
 				<label for="encryptWithSenderPublicKey">
 					<input type="checkbox" id="encryptWithSenderPublicKey">
 					Keep a decryptable copy for the sender

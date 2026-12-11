@@ -132,6 +132,31 @@ export class RsaOaep {
         };
     }
 
+    async encrypt(message, receiverPk, senderPk) {
+        const aesKey = await this.symmetricScheme.generateAESKey();
+        const { ciphertext, iv } = await this.symmetricScheme.encrypt(
+            message,
+            aesKey,
+        );
+        const encryptedKey = await this.constuctEncryptedAESKey(
+            aesKey,
+            receiverPk,
+        );
+        let senderEncKey = null;
+        if (senderPk) {
+            senderEncKey = await this.constuctEncryptedAESKey(aesKey, senderPk);
+        }
+
+        return {
+            encryptedKeys: {
+                recipient: encryptedKey,
+                sender: senderEncKey,
+            },
+            ciphertext: ciphertext,
+            iv: iv,
+        };
+    }
+
     async encryptAESKey(rsaKey, AesKey) {
         const encKey = await crypto.subtle.encrypt(
             {
@@ -343,12 +368,16 @@ export class RsaPss {
                 "The sender's private key could not be read.",
             );
         }
+        return this.sign(message, senderRsaKey);
+    }
+
+    async sign(message, pk) {
         return crypto.subtle.sign(
             {
                 name: "RSA-PSS",
                 saltLength: 32,
             },
-            senderRsaKey,
+            pk,
             message,
         );
     }
@@ -489,5 +518,25 @@ export class RsaPss {
 
     validatePublicKey(key) {
         return Rsa.validatePublicKey(key, "RSA-PSS");
+    }
+
+    async publicKeyFromPrivateKey(privateKey) {
+        const jwk = await crypto.subtle.exportKey("jwk", privateKey);
+        const publicJwk = {
+            kty: "RSA",
+            n: jwk.n,
+            e: jwk.e,
+        };
+
+        return crypto.subtle.importKey(
+            "jwk",
+            publicJwk,
+            {
+                name: "RSA-PSS",
+                hash: privateKey.algorithm.hash.name,
+            },
+            true,
+            ["verify"],
+        );
     }
 }

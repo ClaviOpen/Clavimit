@@ -27,3 +27,11 @@ function revalidatePublicKeys(pks) {
         if (input.value.trim()) input.dispatchEvent(new Event("input"));
     }
 }
+
+export function updateSigningPrivateKeyVisibility(
+    signingPrivateKeyDiv,
+    format,
+) {
+    console.log(format);
+    signingPrivateKeyDiv.hidden = !format.signatureScheme;
+}

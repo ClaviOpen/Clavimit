@@ -19,7 +19,10 @@ import {
 } from "./messageFormats/index.js";
 import { composeMessage } from "./messageFormats/messageFormat.js";
 import { ClavimitError } from "./exeptions.js";
-import { checkPrivateKeyShape } from "./ui/decryption.js";
+import {
+    checkPrivateKeyShape,
+    updateSigningPublicKeyVisibility,
+} from "./ui/decryption.js";
 import {
     setStatus,
     clearStatus,
@@ -32,6 +35,7 @@ import {
     populateEncryotionFormatChoices,
     resetEncryptionFormatChoice,
     applyFormat,
+    updateSigningPrivateKeyVisibility,
 } from "./ui/encrypt.js";
 
 import {
@@ -145,11 +149,8 @@ gmailCompose.addEventListener("change", () => {
 
 // Email decryption
 const privateKeyFile = document.getElementById("privateKeyFile");
-async function detectPrivateKeyHint() {
-    let text;
+async function detectPrivateKeyHint(format) {
     try {
-        text = await getReceivedEmailText();
-        const format = await parseMessage(text).format;
         const hint = `Paste your ${format.keyHint.algorithm} private key in ${format.keyHint.privateEncoding} format, or load it from a file.`;
         return hint;
     } catch (error) {
@@ -157,13 +158,23 @@ async function detectPrivateKeyHint() {
     }
 }
 
+async function detectFormat() {
+    const text = await getReceivedEmailText();
+    return parseMessage(text).format;
+}
+
 const decryptCard = document.getElementById("decryptCard");
+const signingPublicKeyContainer = document.getElementById(
+    "signingPublicKeyContainer",
+);
 decryptCard.addEventListener("toggle", async () => {
+    const format = await detectFormat();
     const privateKeyHint = document.getElementById("privateKeyHint");
     if (decryptCard.open) {
-        const hint = await detectPrivateKeyHint();
+        const hint = await detectPrivateKeyHint(format);
         privateKeyHint.textContent = hint;
     }
+    updateSigningPublicKeyVisibility(signingPublicKeyContainer, format);
 });
 
 privateKeyFile.addEventListener("change", async () => {
@@ -243,14 +254,19 @@ const senderKeyHintText = document.getElementById("senderPublicKeyHint");
 
 formatChoice.addEventListener("change", (e) => {
     if (e.target.name !== "messageFormat") return;
-
+    const format = getFormat(Number(e.target.value));
     applyFormat(
-        getFormat(Number(e.target.value)),
+        format,
         [publicKeyInput, senderPublicKeyInput],
         keyHintText,
         senderKeyHintText,
     );
+    updateSigningPrivateKeyVisibility(signingPrivateKeyContainer, format);
 });
+
+const signingPrivateKeyContainer = document.getElementById(
+    "signingPrivateKeyContainer",
+);
 
 applyFormat(
     DEFAULT_FORMAT,
