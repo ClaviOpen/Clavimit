@@ -170,25 +170,56 @@
 						messages sent to this key pair.
 					</p>
 				</div>
-				<div id="generatedKeys">
-					<div id="generatePublicKeyDiv" hidden>
-						<label for="generatedPublicKey">
-							Public Key
-						</label>
-						<textarea id="generatedPublicKey" rows="8" readonly></textarea>
-						<button id="downloadPublicKey" class="secondary-button">
-							Download public key
-						</button>
-					</div>
-					<div id="generatePrivateKeyDiv" hidden>
-						<label for="generatedPrivateKey">
-							Private Key
-						</label>
-						<textarea id="generatedPrivateKey" rows="8" readonly></textarea>
-						<button id="downloadPrivateKey" class="secondary-button">
-							Download private key
-						</button>
-					</div>
+				<div id="generatedKeys" hidden>
+					<section id="generatedEncryptionKeys" hidden>
+						<h4>Encryption keys</h4>
+						<p>Used to encrypt and decrypt messages.</p>
+
+						<div id="generatePublicKeyDiv" hidden>
+							<label for="generatedPublicKey">
+								Encryption Public Key
+							</label>
+							<textarea id="generatedPublicKey" rows="8" readonly></textarea>
+							<button id="downloadPublicKey" class="secondary-button">
+								Download encryption public key
+							</button>
+						</div>
+
+						<div id="generatePrivateKeyDiv" hidden>
+							<label for="generatedPrivateKey">
+								Encryption Private Key
+							</label>
+							<textarea id="generatedPrivateKey" rows="8" readonly></textarea>
+							<button id="downloadPrivateKey" class="secondary-button">
+								Download encryption private key
+							</button>
+						</div>
+					</section>
+
+					<section id="generatedSigningKeys" hidden>
+						<h4>Signing keys</h4>
+						<p>Used to sign messages and verify signatures.</p>
+
+						<div id="generatePublicSigningKeyDiv" hidden>
+							<label for="generatedPublicSigningKey">
+								Signing Public Key
+							</label>
+							<textarea id="generatedPublicSigningKey" rows="8" readonly></textarea>
+							<button id="downloadPublicSigningKey" class="secondary-button">
+								Download signing public key
+							</button>
+						</div>
+
+						<div id="generatePrivateSigningKeyDiv" hidden>
+							<label for="generatedPrivateSigningKey">
+								Signing Private Key
+							</label>
+							<textarea id="generatedPrivateSigningKey" rows="8" readonly></textarea>
+							<button id="downloadPrivateSigningKey" class="secondary-button">
+								Download signing private key
+							</button>
+						</div>
+					</section>
 				</div>
 
 				<button id="generateKeyPair">

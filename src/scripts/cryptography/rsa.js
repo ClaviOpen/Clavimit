@@ -27,7 +27,7 @@ class Rsa {
             throw new Error("Unsupported RSA algorithm");
         }
 
-        const usages = RSA_KEY_USAGES[algorithm];
+        const usages = Rsa.#RSA_KEY_USAGES[algorithm];
 
         return crypto.subtle.generateKey(
             {
@@ -81,6 +81,7 @@ class Rsa {
 
 export class RsaOaep {
     constructor(symmetricScheme) {
+        this.algorithm = "RSA";
         this.symmetricScheme = symmetricScheme;
     }
 
@@ -355,6 +356,7 @@ export class RsaOaep {
 
 export class RsaPss {
     constructor(symmetricScheme) {
+        this.algorithm = "RSA"
         this.symmetricScheme = symmetricScheme;
     }
 
