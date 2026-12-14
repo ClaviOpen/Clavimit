@@ -21,6 +21,7 @@ import {
     updateSigningPrivateKeyVisibility,
 } from "./ui/encrypt.js";
 
+// ------ DOM references ------
 const button = document.getElementById("enc");
 const publicKeyInput = document.getElementById("publicKey");
 const encryptError = document.getElementById("encryptError");
@@ -37,22 +38,100 @@ const publicKeyFingerprint = document.getElementById("publicKeyFingerPrint");
 const secureCompose = document.getElementById("secureCompose");
 const secureMessageInput = document.getElementById("secureMessage");
 const secureComposeDiv = document.getElementById("secureComposeDiv");
-secureCompose.addEventListener("change", () => {
-    secureComposeDiv.hidden = !secureCompose.checked;
-});
+const gmailCompose = document.getElementById("gmailCompose");
+const encryptWithSenderKeyDiv = document.getElementById(
+    "encryptWithSenderPublicKeyDiv",
+);
+const encryptCard = document.getElementById("encryptCard");
 
-gmailCompose.addEventListener("change", () => {
-    secureComposeDiv.hidden = !secureCompose.checked;
-});
-
+const signingPrivateKeyInput = document.getElementById("signingPrivateKey");
+const signingPrivateKeyFile = document.getElementById("signingPrivateKeyFile");
+const keyHintText = document.getElementById("publicKeyHint");
+const senderKeyHintText = document.getElementById("senderPublicKeyHint");
+const signingPrivateKeyContainer = document.getElementById(
+    "signingPrivateKeyContainer",
+);
 const publicKeyFile = document.getElementById("publicKeyFile");
 const senderPublicKeyFile = document.getElementById("senderPublicKeyFile");
 
-let formatChoice = document.getElementById("formatChoice");
-populateEncryotionFormatChoices(formatChoice);
+// ------
 
-const keyHintText = document.getElementById("publicKeyHint");
-const senderKeyHintText = document.getElementById("senderPublicKeyHint");
+// ------  Utils funcs ------
+function clearEncryptionStatus() {
+    clearStatus(encryptStatus);
+    clearParagraphError(encryptError);
+    clearParagraphError(senderPKError);
+}
+
+function clearPublicKeyFingerprint() {
+    publicKeyFingerprint.textContent = "";
+    publicKeyFingerprint.hidden = true;
+}
+
+function clearEncryptionKeys() {
+    publicKeyInput.value = "";
+    publicKeyFile.value = "";
+
+    senderPublicKeyInput.value = "";
+    senderPublicKeyFile.value = "";
+
+    signingPrivateKeyInput.value = "";
+    signingPrivateKeyFile.value = "";
+
+    clearPublicKeyFingerprint();
+}
+
+function resetEncryptionCard() {
+    clearEncryptionStatus();
+    clearEncryptionKeys();
+
+    secureMessageInput.value = "";
+
+    encryptWithSenderKeyCheckBox.checked = false;
+    encryptWithSenderKeyDiv.hidden = true;
+
+    secureComposeDiv.hidden = false;
+    updateComposeModeVisibility();
+
+    resetEncryptionFormatChoice(formatChoice);
+
+    const format = selectedFormatEncryption(formatChoice);
+
+    applyFormat(
+        format,
+        [publicKeyInput, senderPublicKeyInput],
+        keyHintText,
+        senderKeyHintText,
+    );
+
+    updateSigningPrivateKeyVisibility(signingPrivateKeyContainer, format);
+}
+
+function updateComposeModeVisibility() {
+    secureComposeDiv.hidden = !secureCompose.checked;
+}
+
+function updateSenderKeyVisibility() {
+    encryptWithSenderKeyDiv.hidden = !encryptWithSenderKeyCheckBox.checked;
+}
+
+function applyEncryptionFormat(format) {
+    applyFormat(
+        format,
+        [publicKeyInput, senderPublicKeyInput],
+        keyHintText,
+        senderKeyHintText,
+    );
+
+    updateSigningPrivateKeyVisibility(signingPrivateKeyContainer, format);
+}
+// ------
+
+// ------  Inits ------
+let formatChoice = document.getElementById("formatChoice");
+
+applyEncryptionFormat(DEFAULT_FORMAT);
+populateEncryotionFormatChoices(formatChoice);
 
 formatChoice.addEventListener("change", (e) => {
     if (e.target.name !== "messageFormat") return;
@@ -66,23 +145,18 @@ formatChoice.addEventListener("change", (e) => {
     updateSigningPrivateKeyVisibility(signingPrivateKeyContainer, format);
 });
 
-const signingPrivateKeyContainer = document.getElementById(
-    "signingPrivateKeyContainer",
-);
+// ---------------
 
-applyFormat(
-    DEFAULT_FORMAT,
-    [publicKeyInput, senderPublicKeyInput],
-    keyHintText,
-    senderKeyHintText,
-);
+// ------ Listeners ------
+secureCompose.addEventListener("change", updateComposeModeVisibility);
+gmailCompose.addEventListener("change", updateComposeModeVisibility);
 
-encryptWithSenderKeyCheckBox.addEventListener("change", () => {
-    const encryptWithSenderKeyDiv = document.getElementById(
-        "encryptWithSenderPublicKeyDiv",
-    );
-    encryptWithSenderKeyDiv.hidden = !encryptWithSenderKeyCheckBox.checked;
-});
+encryptCard.addEventListener("toggle", resetEncryptionCard);
+
+encryptWithSenderKeyCheckBox.addEventListener(
+    "change",
+    () => updateSenderKeyVisibility,
+);
 
 publicKeyFile.addEventListener("change", async () => {
     clearParagraphError(encryptError);
@@ -147,8 +221,7 @@ senderPublicKeyInput.addEventListener("input", async () => {
 
 publicKeyInput.addEventListener("input", async () => {
     clearParagraphError(encryptError);
-    publicKeyFingerprint.textContent = "";
-    publicKeyFingerprint.hidden = true;
+    clearPublicKeyFingerprint();
     const text = publicKeyInput.value;
     if (!text.trim()) return;
 
@@ -194,9 +267,9 @@ publicKeyInput.addEventListener("input", async () => {
 });
 
 button.addEventListener("click", async () => {
-    clearParagraphError(encryptError);
-    clearStatus(encryptStatus);
-    clearParagraphError(senderPKError);
+    clearEncryptionStatus();
+    button.disabled = true;
+    button.textContent = "Encrypting...";
     try {
         const publicKey = publicKeyInput.value.trim();
         if (!publicKey) {
@@ -265,14 +338,8 @@ button.addEventListener("click", async () => {
     } finally {
         button.disabled = false;
         button.textContent = "Encrypt Email";
-        publicKeyInput.value = "";
-        publicKeyFile.value = "";
-        publicKeyFingerprint.textContent = "";
-        publicKeyFingerprint.hidden = true;
-        if (senderPublicKeyInput.value) {
-            senderPublicKeyInput.value = "";
-            senderPublicKeyFile.value = "";
-        }
-        resetEncryptionFormatChoice(formatChoice);
+        clearEncryptionKeys();
     }
 });
+
+// ------

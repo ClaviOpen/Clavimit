@@ -20,13 +20,19 @@ import {
 } from "./ui/dom.js";
 
 const decryptError = document.getElementById("decryptError");
-
 const privateKeyInput = document.getElementById("privateKey");
-
+const decryptStatus = document.getElementById("decryptStatus");
 const decryptButton = document.getElementById("dec");
 const decryptedText = document.getElementById("decryptedText");
-
 const privateKeyFile = document.getElementById("privateKeyFile");
+const decryptCard = document.getElementById("decryptCard");
+const signingPublicKeyContainer = document.getElementById(
+    "signingPublicKeyContainer",
+);
+const decryptionResultArea = document.getElementById("decryptionResultArea");
+const copyDecryptedTextButton = document.getElementById("copyDecryptedText");
+
+// ------  Utils funcs ------
 async function detectPrivateKeyHint(format) {
     try {
         const hint = `Paste your ${format.keyHint.algorithm} private key in ${format.keyHint.privateEncoding} format, or load it from a file.`;
@@ -41,11 +47,18 @@ async function detectFormat() {
     return parseMessage(text).format;
 }
 
-const decryptCard = document.getElementById("decryptCard");
-const signingPublicKeyContainer = document.getElementById(
-    "signingPublicKeyContainer",
-);
+function clearDecryptionResult() {
+    clearStatus(decryptStatus);
+    clearParagraphError(decryptError);
+    decryptedText.value = "";
+    decryptionResultArea.hidden = true;
+}
+
+// ------
+
+// ------ Listeners ------
 decryptCard.addEventListener("toggle", async () => {
+    clearDecryptionResult();
     const format = await detectFormat();
     const privateKeyHint = document.getElementById("privateKeyHint");
     if (decryptCard.open) {
@@ -73,11 +86,10 @@ privateKeyInput.addEventListener("input", () => {
     if (problem) showParagraphError(decryptError, problem);
 });
 
-const copyDecryptedTextButton = document.getElementById("copyDecryptedText");
-
 copyDecryptedTextButton.addEventListener("click", async () => {
     await navigator.clipboard.writeText(decryptedText.value);
 });
+
 decryptButton.addEventListener("click", async () => {
     clearParagraphError(decryptError);
     document.getElementById("decryptionResultArea").hidden = true;

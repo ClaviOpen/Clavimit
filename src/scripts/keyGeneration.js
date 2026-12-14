@@ -18,6 +18,9 @@ const generatedPublicSigningKey = document.getElementById(
 const generatedPrivateSigningKey = document.getElementById(
     "generatedPrivateSigningKey",
 );
+const formatChoiceKeyGeneration = document.getElementById(
+    "formatChoiceKeyGeneration",
+);
 
 function applyKeyGenerationFormat(format) {
     generateRsaKeyPairButton.textContent = `Generate ${format.keyHint.algorithm} key pair`;
@@ -31,15 +34,6 @@ function applyKeyGenerationFormat(format) {
     document.getElementById("generatePrivateSigningKeyDiv").hidden = true;
     clearStatus(keyGenerationStatus);
 }
-const formatChoiceKeyGeneration = document.getElementById(
-    "formatChoiceKeyGeneration",
-);
-populateKeygenFormatChoices(formatChoiceKeyGeneration);
-
-formatChoiceKeyGeneration.addEventListener("change", () =>
-    applyKeyGenerationFormat(selectedFormatKeygen(formatChoiceKeyGeneration)),
-);
-applyKeyGenerationFormat(DEFAULT_FORMAT);
 
 function resetGeneratedKeys() {
     generatedFormat = null;
@@ -82,6 +76,13 @@ function downloadKey(purpose, type, textarea, containerId) {
     textarea.value = "";
     document.getElementById(containerId).hidden = true;
 }
+
+populateKeygenFormatChoices(formatChoiceKeyGeneration);
+applyKeyGenerationFormat(DEFAULT_FORMAT);
+
+formatChoiceKeyGeneration.addEventListener("change", () =>
+    applyKeyGenerationFormat(selectedFormatKeygen(formatChoiceKeyGeneration)),
+);
 
 let generatedFormat = null;
 generateRsaKeyPairButton.addEventListener("click", async () => {
