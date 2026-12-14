@@ -5,8 +5,8 @@
 // emailParser.js (reading/writing Gmail content), and
 // messageFormat.js (wrapping/unwrapping the Clavimit message format).
 
-import {getReceivedEmailText} from "./emailParser.js";
-import {parseMessage} from "./messageFormats/index.js";
+import { getReceivedEmailText } from "./emailParser.js";
+import { parseMessage } from "./messageFormats/index.js";
 import { ClavimitError } from "./exeptions.js";
 import {
     checkPrivateKeyShape,
@@ -19,16 +19,12 @@ import {
     clearParagraphError,
 } from "./ui/dom.js";
 
-
 const decryptError = document.getElementById("decryptError");
-
 
 const privateKeyInput = document.getElementById("privateKey");
 
-
 const decryptButton = document.getElementById("dec");
 const decryptedText = document.getElementById("decryptedText");
-
 
 const privateKeyFile = document.getElementById("privateKeyFile");
 async function detectPrivateKeyHint(format) {

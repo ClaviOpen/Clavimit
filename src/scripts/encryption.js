@@ -4,10 +4,7 @@ import {
     getInputEmailText,
     openComposeWindow,
 } from "./emailParser.js";
-import {
-    getFormat,
-    DEFAULT_FORMAT,
-} from "./messageFormats/index.js";
+import { getFormat, DEFAULT_FORMAT } from "./messageFormats/index.js";
 import { composeMessage } from "./messageFormats/messageFormat.js";
 import { ClavimitError } from "./exeptions.js";
 import {
