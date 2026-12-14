@@ -1,0 +1,281 @@
+import { computeFingerprint } from "./cryptography/utils.js";
+import {
+    setEmailText,
+    getInputEmailText,
+    openComposeWindow,
+} from "./emailParser.js";
+import {
+    getFormat,
+    DEFAULT_FORMAT,
+} from "./messageFormats/index.js";
+import { composeMessage } from "./messageFormats/messageFormat.js";
+import { ClavimitError } from "./exeptions.js";
+import {
+    setStatus,
+    clearStatus,
+    showParagraphError,
+    clearParagraphError,
+} from "./ui/dom.js";
+import {
+    selectedFormatEncryption,
+    populateEncryotionFormatChoices,
+    resetEncryptionFormatChoice,
+    applyFormat,
+    updateSigningPrivateKeyVisibility,
+} from "./ui/encrypt.js";
+
+const button = document.getElementById("enc");
+const publicKeyInput = document.getElementById("publicKey");
+const encryptError = document.getElementById("encryptError");
+const senderPKError = document.getElementById("senderPKError");
+const senderPublicKeyInput = document.getElementById("senderPublicKey");
+
+const encryptStatus = document.getElementById("encryptStatus");
+
+const encryptWithSenderKeyCheckBox = document.getElementById(
+    "encryptWithSenderPublicKey",
+);
+const publicKeyFingerprint = document.getElementById("publicKeyFingerPrint");
+
+const secureCompose = document.getElementById("secureCompose");
+const secureMessageInput = document.getElementById("secureMessage");
+const secureComposeDiv = document.getElementById("secureComposeDiv");
+secureCompose.addEventListener("change", () => {
+    secureComposeDiv.hidden = !secureCompose.checked;
+});
+
+gmailCompose.addEventListener("change", () => {
+    secureComposeDiv.hidden = !secureCompose.checked;
+});
+
+const publicKeyFile = document.getElementById("publicKeyFile");
+const senderPublicKeyFile = document.getElementById("senderPublicKeyFile");
+
+let formatChoice = document.getElementById("formatChoice");
+populateEncryotionFormatChoices(formatChoice);
+
+const keyHintText = document.getElementById("publicKeyHint");
+const senderKeyHintText = document.getElementById("senderPublicKeyHint");
+
+formatChoice.addEventListener("change", (e) => {
+    if (e.target.name !== "messageFormat") return;
+    const format = getFormat(Number(e.target.value));
+    applyFormat(
+        format,
+        [publicKeyInput, senderPublicKeyInput],
+        keyHintText,
+        senderKeyHintText,
+    );
+    updateSigningPrivateKeyVisibility(signingPrivateKeyContainer, format);
+});
+
+const signingPrivateKeyContainer = document.getElementById(
+    "signingPrivateKeyContainer",
+);
+
+applyFormat(
+    DEFAULT_FORMAT,
+    [publicKeyInput, senderPublicKeyInput],
+    keyHintText,
+    senderKeyHintText,
+);
+
+encryptWithSenderKeyCheckBox.addEventListener("change", () => {
+    const encryptWithSenderKeyDiv = document.getElementById(
+        "encryptWithSenderPublicKeyDiv",
+    );
+    encryptWithSenderKeyDiv.hidden = !encryptWithSenderKeyCheckBox.checked;
+});
+
+publicKeyFile.addEventListener("change", async () => {
+    clearParagraphError(encryptError);
+    const file = publicKeyFile.files[0];
+    if (!file) return;
+    try {
+        const text = await file.text();
+        if (!text) return;
+        publicKeyInput.value = text;
+        publicKeyInput.dispatchEvent(new Event("input", { bubbles: true }));
+    } catch (error) {
+        console.error("Could not read public key file:", error);
+        showParagraphError(
+            encryptError,
+            "Could not read the selected public key file.",
+        );
+    }
+});
+
+senderPublicKeyFile.addEventListener("change", async () => {
+    const file = senderPublicKeyFile.files[0];
+    if (!file) {
+        return;
+    }
+    const text = await file.text();
+    senderPublicKeyInput.value = text;
+    senderPublicKeyInput.dispatchEvent(new Event("input", { bubbles: true }));
+});
+
+senderPublicKeyInput.addEventListener("input", async () => {
+    clearParagraphError(senderPKError);
+    const formatter = selectedFormatEncryption(formatChoice);
+    const text = senderPublicKeyInput.value;
+    if (!text.trim()) return;
+
+    let key;
+    try {
+        key = await formatter.encryptionScheme.importPublicKey(text);
+        if (senderPublicKeyInput.value !== text) return;
+    } catch (error) {
+        if (senderPublicKeyInput.value !== text) return;
+        console.log("Invalid or incomplete public key:", error);
+        showParagraphError(senderPKError, "Could not import public key.");
+        return;
+    }
+    try {
+        formatter.encryptionScheme.validatePublicKey(key);
+    } catch (error) {
+        if (senderPublicKeyInput.value !== text) return;
+
+        console.error("Public key import or validation failed:", error);
+        if (error instanceof ClavimitError) {
+            showParagraphError(senderPKError, error.message);
+        } else {
+            showParagraphError(
+                senderPKError,
+                "Could not import or validate public key.",
+            );
+        }
+    }
+});
+
+publicKeyInput.addEventListener("input", async () => {
+    clearParagraphError(encryptError);
+    publicKeyFingerprint.textContent = "";
+    publicKeyFingerprint.hidden = true;
+    const text = publicKeyInput.value;
+    if (!text.trim()) return;
+
+    let key;
+    let formatter;
+    try {
+        formatter = selectedFormatEncryption(formatChoice);
+        key = await formatter.encryptionScheme.importPublicKey(text);
+        if (publicKeyInput.value !== text) return;
+    } catch (error) {
+        if (publicKeyInput.value !== text) return;
+        console.log("Invalid or incomplete public key:", error);
+        showParagraphError(encryptError, "Could not import public key.");
+        return;
+    }
+    try {
+        formatter.encryptionScheme.validatePublicKey(key);
+        try {
+            const fingerprint = await computeFingerprint(key);
+            if (publicKeyInput.value !== text) return;
+            publicKeyFingerprint.textContent = `SHA-256 fingerprint: ${fingerprint}`;
+            publicKeyFingerprint.hidden = false;
+        } catch (error) {
+            if (publicKeyInput.value !== text) return;
+            console.log("Invalid or incomplete public key:", error);
+            showParagraphError(
+                encryptError,
+                "Could not compute the fingerprint. Please check that the public key is valid.",
+            );
+        }
+    } catch (error) {
+        if (publicKeyInput.value !== text) return;
+        console.error("Public key import or validation failed:", error);
+        if (error instanceof ClavimitError) {
+            showParagraphError(encryptError, error.message);
+        } else {
+            showParagraphError(
+                encryptError,
+                "Could not import or validate public key.",
+            );
+        }
+    }
+});
+
+button.addEventListener("click", async () => {
+    clearParagraphError(encryptError);
+    clearStatus(encryptStatus);
+    clearParagraphError(senderPKError);
+    try {
+        const publicKey = publicKeyInput.value.trim();
+        if (!publicKey) {
+            throw new ClavimitError(
+                "EMPTY_PUBLIC_KEY",
+                "Please enter the recipient's public key.",
+            );
+        }
+
+        let senderPublicKey = null;
+        if (encryptWithSenderKeyCheckBox.checked) {
+            senderPublicKey = senderPublicKeyInput.value.trim();
+
+            if (!senderPublicKey) {
+                throw new ClavimitError(
+                    "EMPTY_SENDER_PUBLIC_KEY",
+                    "Please enter the sender's public key.",
+                );
+            }
+        }
+        let text;
+        if (secureCompose.checked) {
+            text = secureMessageInput.value;
+            const opened = await openComposeWindow();
+
+            if (!opened) {
+                throw new ClavimitError(
+                    "COMPOSE_NOT_FOUND",
+                    "Clavimit could not open a Gmail compose window.",
+                );
+            }
+        } else {
+            text = await getInputEmailText();
+        }
+
+        if (!text?.trim()) {
+            throw new ClavimitError(
+                "EMPTY_MESSAGE",
+                "No message to encrypt provided.",
+            );
+        }
+        const formatter = selectedFormatEncryption(formatChoice);
+        const enc = await formatter.encryptMessage(
+            text,
+            publicKey,
+            senderPublicKey,
+        );
+        const message = composeMessage(enc);
+        await setEmailText(message);
+        setStatus(
+            encryptStatus,
+            "✓ Encrypted message inserted into Gmail",
+            true,
+        );
+    } catch (error) {
+        console.error("Encryption error:", error);
+
+        if (error instanceof ClavimitError) {
+            showParagraphError(encryptError, error.message);
+        } else {
+            showParagraphError(
+                encryptError,
+                "Something unexpected went wrong.",
+            );
+        }
+    } finally {
+        button.disabled = false;
+        button.textContent = "Encrypt Email";
+        publicKeyInput.value = "";
+        publicKeyFile.value = "";
+        publicKeyFingerprint.textContent = "";
+        publicKeyFingerprint.hidden = true;
+        if (senderPublicKeyInput.value) {
+            senderPublicKeyInput.value = "";
+            senderPublicKeyFile.value = "";
+        }
+        resetEncryptionFormatChoice(formatChoice);
+    }
+});

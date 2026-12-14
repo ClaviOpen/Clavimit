@@ -356,7 +356,7 @@ export class RsaOaep {
 
 export class RsaPss {
     constructor(symmetricScheme) {
-        this.algorithm = "RSA"
+        this.algorithm = "RSA";
         this.symmetricScheme = symmetricScheme;
     }
 
