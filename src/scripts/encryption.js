@@ -46,6 +46,7 @@ const encryptCard = document.getElementById("encryptCard");
 
 const signingPrivateKeyInput = document.getElementById("signingPrivateKey");
 const signingPrivateKeyFile = document.getElementById("signingPrivateKeyFile");
+const signingSKError = document.getElementById("signingSKError");
 const keyHintText = document.getElementById("publicKeyHint");
 const senderKeyHintText = document.getElementById("senderPublicKeyHint");
 const signingPrivateKeyContainer = document.getElementById(
@@ -126,22 +127,40 @@ function applyEncryptionFormat(format) {
     updateSigningPrivateKeyVisibility(signingPrivateKeyContainer, format);
 }
 
-async function publicKeyFileParser(keyElement, keyInputElement, errorElement){
+async function publicKeyFileParser(keyElement, keyInputElement, errorElement) {
     clearParagraphError(errorElement);
     const file = keyElement.files[0];
     if (!file) return;
     try {
         const text = await file.text();
-        if (fileInput.files[0] !== file) return;
+        if (keyElement.files[0] !== file) return;
         if (!text) return;
         keyInputElement.value = text;
         keyInputElement.dispatchEvent(new Event("input", { bubbles: true }));
-    }
-    catch (error) {
+    } catch (error) {
         console.error("Could not read public key file:", error);
         showParagraphError(
             errorElement,
             "Could not read the selected public key file.",
+        );
+    }
+}
+
+async function privateKeyFileParser(keyElement, keyInputElement, errorElement) {
+    clearParagraphError(errorElement);
+    const file = keyElement.files[0];
+    if (!file) return;
+    try {
+        const text = await file.text();
+        if (keyElement.files[0] !== file) return;
+        if (!text) return;
+        keyInputElement.value = text;
+        keyInputElement.dispatchEvent(new Event("input", { bubbles: true }));
+    } catch (error) {
+        console.error("Could not read pribate key file:", error);
+        showParagraphError(
+            errorElement,
+            "Could not read the selected pribate key file.",
         );
     }
 }
@@ -178,13 +197,49 @@ encryptWithSenderKeyCheckBox.addEventListener(
     () => updateSenderKeyVisibility,
 );
 
-
 publicKeyFile.addEventListener("change", async () => {
-    await publicKeyFileParser(publicKeyFile, publicKeyInput, encryptError)
+    await publicKeyFileParser(publicKeyFile, publicKeyInput, encryptError);
 });
 
 senderPublicKeyFile.addEventListener("change", async () => {
-    await publicKeyFileParser(senderPublicKeyFile, senderPublicKeyInput, senderPKError)
+    await publicKeyFileParser(
+        senderPublicKeyFile,
+        senderPublicKeyInput,
+        senderPKError,
+    );
+});
+
+signingPrivateKeyFile.addEventListener("change", async () => {
+    await privateKeyFileParser(
+        signingPrivateKeyFile,
+        signingPrivateKeyInput,
+        signingSKError,
+    );
+});
+
+signingPrivateKeyInput.addEventListener("input", async () => {
+    clearParagraphError(signingSKError);
+    const formatter = selectedFormatEncryption(formatChoice);
+    if (!formatter.signatureScheme) {
+        showParagraphError(
+            signingSKError,
+            "Message format does support signatures.",
+        );
+        return;
+    }
+    const text = senderPublicKeyInput.value;
+    if (!text.trim()) return;
+
+    let key;
+    try {
+        key = await formatter.signatureScheme.importPrivateKey(text);
+        if (signingPrivateKeyInput.value !== text) return;
+    } catch (error) {
+        if (signingPrivateKeyInput.value !== text) return;
+        console.error("Invalid or incomplete private key:", error);
+        showParagraphError(signingSKError, "Could not import private key.");
+        return;
+    }
 });
 
 senderPublicKeyInput.addEventListener("input", async () => {
