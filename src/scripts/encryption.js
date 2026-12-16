@@ -21,6 +21,8 @@ import {
     updateSigningPrivateKeyVisibility,
 } from "./ui/encrypt.js";
 
+import { keyFileParser } from "./ui/common.js";
+
 // ------ DOM references ------
 const button = document.getElementById("enc");
 const publicKeyInput = document.getElementById("publicKey");
@@ -128,41 +130,11 @@ function applyEncryptionFormat(format) {
 }
 
 async function publicKeyFileParser(keyElement, keyInputElement, errorElement) {
-    clearParagraphError(errorElement);
-    const file = keyElement.files[0];
-    if (!file) return;
-    try {
-        const text = await file.text();
-        if (keyElement.files[0] !== file) return;
-        if (!text) return;
-        keyInputElement.value = text;
-        keyInputElement.dispatchEvent(new Event("input", { bubbles: true }));
-    } catch (error) {
-        console.error("Could not read public key file:", error);
-        showParagraphError(
-            errorElement,
-            "Could not read the selected public key file.",
-        );
-    }
+    await keyFileParser(keyElement, keyInputElement, errorElement, "public");
 }
 
 async function privateKeyFileParser(keyElement, keyInputElement, errorElement) {
-    clearParagraphError(errorElement);
-    const file = keyElement.files[0];
-    if (!file) return;
-    try {
-        const text = await file.text();
-        if (keyElement.files[0] !== file) return;
-        if (!text) return;
-        keyInputElement.value = text;
-        keyInputElement.dispatchEvent(new Event("input", { bubbles: true }));
-    } catch (error) {
-        console.error("Could not read pribate key file:", error);
-        showParagraphError(
-            errorElement,
-            "Could not read the selected pribate key file.",
-        );
-    }
+    await keyFileParser(keyElement, keyInputElement, errorElement, "private");
 }
 // ------
 
