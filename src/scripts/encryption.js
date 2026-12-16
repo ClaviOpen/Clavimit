@@ -125,6 +125,26 @@ function applyEncryptionFormat(format) {
 
     updateSigningPrivateKeyVisibility(signingPrivateKeyContainer, format);
 }
+
+async function publicKeyFileParser(keyElement, keyInputElement, errorElement){
+    clearParagraphError(errorElement);
+    const file = keyElement.files[0];
+    if (!file) return;
+    try {
+        const text = await file.text();
+        if (fileInput.files[0] !== file) return;
+        if (!text) return;
+        keyInputElement.value = text;
+        keyInputElement.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    catch (error) {
+        console.error("Could not read public key file:", error);
+        showParagraphError(
+            errorElement,
+            "Could not read the selected public key file.",
+        );
+    }
+}
 // ------
 
 // ------  Inits ------
@@ -158,32 +178,13 @@ encryptWithSenderKeyCheckBox.addEventListener(
     () => updateSenderKeyVisibility,
 );
 
+
 publicKeyFile.addEventListener("change", async () => {
-    clearParagraphError(encryptError);
-    const file = publicKeyFile.files[0];
-    if (!file) return;
-    try {
-        const text = await file.text();
-        if (!text) return;
-        publicKeyInput.value = text;
-        publicKeyInput.dispatchEvent(new Event("input", { bubbles: true }));
-    } catch (error) {
-        console.error("Could not read public key file:", error);
-        showParagraphError(
-            encryptError,
-            "Could not read the selected public key file.",
-        );
-    }
+    await publicKeyFileParser(publicKeyFile, publicKeyInput, encryptError)
 });
 
 senderPublicKeyFile.addEventListener("change", async () => {
-    const file = senderPublicKeyFile.files[0];
-    if (!file) {
-        return;
-    }
-    const text = await file.text();
-    senderPublicKeyInput.value = text;
-    senderPublicKeyInput.dispatchEvent(new Event("input", { bubbles: true }));
+    await publicKeyFileParser(senderPublicKeyFile, senderPublicKeyInput, senderPKError)
 });
 
 senderPublicKeyInput.addEventListener("input", async () => {
@@ -198,7 +199,7 @@ senderPublicKeyInput.addEventListener("input", async () => {
         if (senderPublicKeyInput.value !== text) return;
     } catch (error) {
         if (senderPublicKeyInput.value !== text) return;
-        console.log("Invalid or incomplete public key:", error);
+        console.error("Invalid or incomplete public key:", error);
         showParagraphError(senderPKError, "Could not import public key.");
         return;
     }
