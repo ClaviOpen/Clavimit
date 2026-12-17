@@ -43,10 +43,10 @@ export class V2Format extends MessageFormat {
     }) {
         let signingPrivateKey;
         try {
-            signingPrivateKey =
-                await this.signatureScheme.importPrivateKey(
-                    signingPrivateKeyPem,
-                );
+            signingPrivateKey = await this.signatureScheme.importPrivateKey(
+                signingPrivateKeyPem,
+                true,
+            );
         } catch {
             throw new ClavimitError(
                 "INVALID_SENDER_SIGNING_PRIVATE_KEY",
@@ -80,7 +80,7 @@ export class V2Format extends MessageFormat {
             recipientFingerprint: await computeFingerprint(publicKey),
             plaintext: message,
         };
-        const signature = await this.signatureScheme.sign(
+        const signature = await this.signatureScheme.signPayload(
             toSign,
             signingPrivateKey,
         );

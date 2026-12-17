@@ -199,10 +199,9 @@ signingPrivateKeyInput.addEventListener("input", async () => {
         );
         return;
     }
-    const text = senderPublicKeyInput.value;
+    const text = signingPrivateKeyInput.value;
     if (!text.trim()) return;
 
-    let key;
     try {
         key = await formatter.signatureScheme.importPrivateKey(text);
         if (signingPrivateKeyInput.value !== text) return;
@@ -298,6 +297,7 @@ button.addEventListener("click", async () => {
     clearEncryptionStatus();
     button.disabled = true;
     button.textContent = "Encrypting...";
+    const formatter = selectedFormatEncryption(formatChoice);
     try {
         const publicKey = publicKeyInput.value.trim();
         if (!publicKey) {
@@ -318,6 +318,17 @@ button.addEventListener("click", async () => {
                 );
             }
         }
+        let signingPrivateKey = null;
+        if (formatter.signatureScheme) {
+            signingPrivateKey = signingPrivateKeyInput.value.trim();
+            if (!signingPrivateKey) {
+                throw new ClavimitError(
+                    "EMPTY_SIGNING_PRIVATE_KEY",
+                    "Please enter the sender's signing private key.",
+                );
+            }
+        }
+
         let text;
         if (secureCompose.checked) {
             text = secureMessageInput.value;
@@ -339,12 +350,18 @@ button.addEventListener("click", async () => {
                 "No message to encrypt provided.",
             );
         }
-        const formatter = selectedFormatEncryption(formatChoice);
-        const enc = await formatter.encryptMessage(
-            text,
-            publicKey,
-            senderPublicKey,
-        );
+
+        const enc = await formatter.encryptMessage({
+            message: text,
+            publicKeyPem: publicKey,
+            senderPublicKeyPem: senderPublicKey,
+            signingPrivateKeyPem: signingPrivateKey,
+        });
+        // const enc = await formatter.encryptMessage(
+        //     text,
+        //     publicKey,
+        //     senderPublicKey,
+        // );
         const message = composeMessage(enc);
         await setEmailText(message);
         setStatus(

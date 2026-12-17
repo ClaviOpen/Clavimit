@@ -373,6 +373,11 @@ export class RsaPss {
         return this.sign(message, senderRsaKey);
     }
 
+    async signPayload(message, pk) {
+        const toSignBytes = new TextEncoder().encode(JSON.stringify(message));
+        return this.sign(toSignBytes, pk);
+    }
+
     async sign(message, pk) {
         return crypto.subtle.sign(
             {
@@ -460,7 +465,7 @@ export class RsaPss {
         }
     }
 
-    async importPrivateKey(pem) {
+    async importPrivateKey(pem, extractable = false) {
         try {
             if (
                 !pem.includes("-----BEGIN PRIVATE KEY-----") ||
@@ -489,7 +494,7 @@ export class RsaPss {
                     name: "RSA-PSS",
                     hash: "SHA-256",
                 },
-                false,
+                extractable,
                 ["sign"],
             );
         } catch (error) {

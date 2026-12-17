@@ -21,7 +21,7 @@ export class V1Format extends MessageFormat {
         });
     }
 
-    async encryptMessage(message, publicKeyPem, senderPublicKeyPem) {
+    async encryptMessage({ message, publicKeyPem, senderPublicKeyPem }) {
         const enc = await this.encryptionScheme.encryptMessage(
             message,
             publicKeyPem,
