@@ -40,8 +40,10 @@
 				<div id="signingPublicKeyContainer" hidden>
 					<label for="signingPublicKey">The sender signing public Key</label>
 					<p id="signingPublicKeyHint"></p>
+					<p id="signingPublicKeyError" class="error-message" role="alert" hidden></p>
+					<p id="signingPublicKeyFingerPrint" class="public-key-fingerprint" hidden></p>
 					<input type="file" id="signingPublicFile" accept=".pem,.key,.txt">
-					<textarea id="signingPublicKey" rows="8" placeholder="-----BEGIN PUBLIC KEY-----"></textarea>
+					<textarea id="signingPublicKeyInput" rows="8" placeholder="-----BEGIN PUBLIC KEY-----"></textarea>
 				</div>
 
 				<button id="dec">

@@ -175,17 +175,12 @@ export class RsaOaep {
         return toBase64(encryptedKey);
     }
 
-    async decryptMessage(message, privateKeyPem) {
+    async decryptMessage(message, privateKeyPem, encryptedKeys) {
         const privateKey = await this.importPrivateKey(privateKeyPem);
 
         let rawAesKey;
 
-        const encryptedKeys = [
-            message.encryptedKeys.recipient,
-            message.encryptedKeys.sender,
-        ];
-
-        for (const encryptedKey of encryptedKeys) {
+        for (const encryptedKey of Object.values(encryptedKeys)) {
             if (!encryptedKey) {
                 continue;
             }
@@ -389,7 +384,7 @@ export class RsaPss {
         );
     }
 
-    async verify(signature, publicKeyPem, plainData) {
+    async verifySignature(signature, publicKeyPem, plainData) {
         let publicKey;
         try {
             publicKey = await this.importPublicKey(publicKeyPem);
@@ -400,6 +395,11 @@ export class RsaPss {
                 "The sender's public key could not be read.",
             );
         }
+        console.log(fromBase64(signature));
+        return await this.verify(fromBase64(signature), publicKey, data);
+    }
+
+    async verify(signature, publicKey, plainData) {
         return crypto.subtle.verify(
             {
                 name: "RSA-PSS",

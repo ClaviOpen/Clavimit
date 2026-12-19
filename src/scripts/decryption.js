@@ -18,6 +18,7 @@ import {
     showParagraphError,
     clearParagraphError,
 } from "./ui/dom.js";
+import { keyFileParser } from "./ui/common.js";
 
 const decryptError = document.getElementById("decryptError");
 const privateKeyInput = document.getElementById("privateKey");
@@ -31,6 +32,12 @@ const signingPublicKeyContainer = document.getElementById(
 );
 const decryptionResultArea = document.getElementById("decryptionResultArea");
 const copyDecryptedTextButton = document.getElementById("copyDecryptedText");
+const signingPublicFile = document.getElementById("signingPublicFile");
+const signingPublicKeyInput = document.getElementById("signingPublicKeyInput");
+const signingPublicKeyError = document.getElementById("signingPublicKeyError");
+const signingPublicKeyFingerPrint = document.getElementById(
+    "signingPublicKeyFingerPrint",
+);
 
 // ------  Utils funcs ------
 async function detectPrivateKeyHint(format) {
@@ -69,21 +76,82 @@ decryptCard.addEventListener("toggle", async () => {
 });
 
 privateKeyFile.addEventListener("change", async () => {
-    const file = privateKeyFile.files[0];
-    if (!file) {
-        return;
-    }
-    const text = await file.text();
-    privateKeyInput.value = text;
-    privateKeyInput.dispatchEvent(new Event("input", { bubbles: true }));
+    await keyFileParser(
+        privateKeyFile,
+        privateKeyInput,
+        decryptError,
+        "private",
+    );
 });
 
-privateKeyInput.addEventListener("input", () => {
+signingPublicFile.addEventListener("change", async () => {
+    await keyFileParser(
+        signingPublicFile,
+        signingPublicKeyInput,
+        signingPublicKeyError,
+        "public",
+    );
+});
+
+signingPublicKeyInput.addEventListener("input", async () => {
+    clearParagraphError(signingPublicKeyError);
+    const text = signingPublicKeyInput.value;
+    if (!text.trim()) return;
+    let formatter;
+    let key;
+    try {
+        formatter = await detectFormat();
+        console.log("formatter: ", formatter);
+        key = await formatter.signatureScheme.importPublicKey(text);
+    } catch (error) {
+        if (signingPublicKeyInput.value !== text) return;
+        console.log("Invalid or incomplete public key:", error);
+        showParagraphError(
+            signingPublicKeyError,
+            "Could not import public key.",
+        );
+        return;
+    }
+    try {
+        formatter.signatureScheme.validatePublicKey(key);
+    } catch (error) {
+        console.error(error);
+        showParagraphError(
+            signingPublicKeyError,
+            "Signing public key did not pass validation",
+        );
+    }
+    try {
+        if (signingPublicKeyInput.value !== text) return;
+        signingPublicKeyFingerPrint.textContent = `SHA-256 fingerprint: ${fingerprint}`;
+        signingPublicKeyFingerPrint.hidden = false;
+    } catch (error) {
+        if (signingPublicKeyError.value !== text) return;
+        if (error instanceof ClavimitError) {
+            showParagraphError(signingPublicKeyError, error.message);
+        } else {
+            showParagraphError(
+                signingPublicKeyError,
+                "Could not compute the public key fingerprint.",
+            );
+        }
+    }
+});
+
+privateKeyInput.addEventListener("input", async () => {
     clearParagraphError(decryptError);
     const pem = privateKeyInput.value.trim();
     if (!pem) return;
     const problem = checkPrivateKeyShape(pem);
     if (problem) showParagraphError(decryptError, problem);
+    try {
+        const text = await getReceivedEmailText();
+        const parsed = parseMessage(text);
+        const formatter = parsed.format;
+        console.log(formatter);
+    } catch (error) {
+        console.error(error);
+    }
 });
 
 copyDecryptedTextButton.addEventListener("click", async () => {
@@ -96,7 +164,6 @@ decryptButton.addEventListener("click", async () => {
     clearStatus(decryptStatus);
     try {
         const privateKey = privateKeyInput.value.trim();
-
         if (!privateKey) {
             throw new ClavimitError(
                 "EMPTY_PRIVATE_KEY",
@@ -106,10 +173,11 @@ decryptButton.addEventListener("click", async () => {
         const text = await getReceivedEmailText();
         const parsed = parseMessage(text);
         const formatter = parsed.format;
-        const plaintext = await formatter.decryptMessage(
-            parsed.message,
-            privateKey,
-        );
+        const plaintext = await formatter.decryptMessage({
+            message: parsed.message,
+            privateKeyPem: privateKey,
+            publicSigningKeyPem: signingPublicKeyInput.value,
+        });
         decryptedText.value = plaintext;
         document.getElementById("decryptionResultArea").hidden = false;
         setStatus(decryptStatus, "✓ Message decrypted", true);

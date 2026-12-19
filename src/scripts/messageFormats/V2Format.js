@@ -3,6 +3,7 @@ import { RsaOaep, RsaPss } from "../cryptography/rsa.js";
 import { aesGcm } from "../cryptography/aes.js";
 import { computeFingerprint } from "../cryptography/utils.js";
 import { ClavimitError } from "../exeptions.js";
+import { toBase64 } from "../cryptography/utils.js";
 
 export class V2Format extends MessageFormat {
     static #ALGORITHM = "AES-256-GCM";
@@ -87,10 +88,10 @@ export class V2Format extends MessageFormat {
 
         const payload = {
             message: toSign,
-            signature,
+            signature: toBase64(signature),
         };
         const enc = await this.encryptionScheme.encrypt(
-            payload,
+            JSON.stringify(payload),
             publicKey,
             senderPublicKey,
         );
@@ -109,12 +110,19 @@ export class V2Format extends MessageFormat {
         };
     }
 
-    async decryptMessage(message, privateKeyPem) {
+    async decryptMessage({ message, privateKeyPem, publicSigningKeyPem }) {
         const dec = await this.encryptionScheme.decryptMessage(
-            message,
+            message.encryption,
             privateKeyPem,
+            message.keyEncryption.encryptedKeys,
         );
-        return dec;
+        const decryptedPayload = JSON.parse(dec);
+        await this.signatureScheme.verifySignature(
+            decryptedPayload.signature,
+            publicSigningKeyPem,
+            decryptedPayload.message,
+        );
+        return decryptedPayload.message.plaintext;
     }
 
     validateMessage(message) {

@@ -203,7 +203,7 @@ signingPrivateKeyInput.addEventListener("input", async () => {
     if (!text.trim()) return;
 
     try {
-        key = await formatter.signatureScheme.importPrivateKey(text);
+        await formatter.signatureScheme.importPrivateKey(text);
         if (signingPrivateKeyInput.value !== text) return;
     } catch (error) {
         if (signingPrivateKeyInput.value !== text) return;
