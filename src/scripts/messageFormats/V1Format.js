@@ -1,5 +1,6 @@
 import { MessageFormat } from "./messageFormat.js";
-import { RsaOaep, aesGcm } from "../cryptography.js";
+import { RsaOaep } from "../cryptography/rsa.js";
+import { aesGcm } from "../cryptography/aes.js";
 
 export class V1Format extends MessageFormat {
     static #ALGORITHM = "AES-256-GCM";
@@ -9,7 +10,8 @@ export class V1Format extends MessageFormat {
         const scheme = new RsaOaep(aesGcm);
         super({
             version: 1,
-            scheme: scheme,
+            encryptionScheme: scheme,
+            signatureScheme: null,
             label: "RSA-OAP",
             keyHint: {
                 algorithm: "RSA",
@@ -19,8 +21,8 @@ export class V1Format extends MessageFormat {
         });
     }
 
-    async encryptMessage(message, publicKeyPem, senderPublicKeyPem) {
-        const enc = await this.scheme.encryptMessage(
+    async encryptMessage({ message, publicKeyPem, senderPublicKeyPem }) {
+        const enc = await this.encryptionScheme.encryptMessage(
             message,
             publicKeyPem,
             senderPublicKeyPem,
@@ -36,7 +38,10 @@ export class V1Format extends MessageFormat {
     }
 
     async decryptMessage(message, privateKeyPem) {
-        const dec = await this.scheme.decryptMessage(message, privateKeyPem);
+        const dec = await this.encryptionScheme.decryptMessage(
+            message,
+            privateKeyPem,
+        );
         return dec;
     }
 

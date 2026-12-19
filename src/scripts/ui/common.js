@@ -4,6 +4,7 @@ import {
     DEFAULT_FORMAT,
     availableFormats,
 } from "../messageFormats/index.js";
+import { clearParagraphError } from "./dom.js";
 
 export function selectedFormat(formatChoiceElement, radioName) {
     const checked = formatChoiceElement.querySelector(
@@ -45,5 +46,29 @@ export function populateFormatChoices(formatChoice, radioName) {
 
         label.append(radio, text);
         formatChoice.append(label);
+    }
+}
+
+export async function keyFileParser(
+    keyElement,
+    keyInputElement,
+    errorElement,
+    keyType,
+) {
+    clearParagraphError(errorElement);
+    const file = keyElement.files[0];
+    if (!file) return;
+    try {
+        const text = await file.text();
+        if (keyElement.files[0] !== file) return;
+        if (!text) return;
+        keyInputElement.value = text;
+        keyInputElement.dispatchEvent(new Event("input", { bubbles: true }));
+    } catch (error) {
+        console.error(`Could not read ${keyType} key file:`, error);
+        showParagraphError(
+            errorElement,
+            `Could not read the selected ${keyType} key file.`,
+        );
     }
 }

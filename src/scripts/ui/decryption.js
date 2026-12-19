@@ -16,3 +16,7 @@ export function checkPrivateKeyShape(pem) {
     }
     return null;
 }
+
+export function updateSigningPublicKeyVisibility(signingPublicKeyDiv, format) {
+    signingPublicKeyDiv.hidden = !format.signatureScheme;
+}
