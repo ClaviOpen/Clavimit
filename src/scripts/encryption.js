@@ -205,9 +205,8 @@ signingPrivateKeyInput.addEventListener("input", async () => {
     try {
         await formatter.signatureScheme.importPrivateKey(text);
         if (signingPrivateKeyInput.value !== text) return;
-    } catch (error) {
+    } catch {
         if (signingPrivateKeyInput.value !== text) return;
-        console.error("Invalid or incomplete private key:", error);
         showParagraphError(signingSKError, "Could not import private key.");
         return;
     }
@@ -223,9 +222,8 @@ senderPublicKeyInput.addEventListener("input", async () => {
     try {
         key = await formatter.encryptionScheme.importPublicKey(text);
         if (senderPublicKeyInput.value !== text) return;
-    } catch (error) {
+    } catch {
         if (senderPublicKeyInput.value !== text) return;
-        console.error("Invalid or incomplete public key:", error);
         showParagraphError(senderPKError, "Could not import public key.");
         return;
     }
@@ -234,10 +232,13 @@ senderPublicKeyInput.addEventListener("input", async () => {
     } catch (error) {
         if (senderPublicKeyInput.value !== text) return;
 
-        console.error("Public key import or validation failed:", error);
         if (error instanceof ClavimitError) {
             showParagraphError(senderPKError, error.message);
         } else {
+            console.error(
+                "Unexpected sender public key validation error:",
+                error.name,
+            );
             showParagraphError(
                 senderPKError,
                 "Could not import or validate public key.",
@@ -258,9 +259,8 @@ publicKeyInput.addEventListener("input", async () => {
         formatter = selectedFormatEncryption(formatChoice);
         key = await formatter.encryptionScheme.importPublicKey(text);
         if (publicKeyInput.value !== text) return;
-    } catch (error) {
+    } catch {
         if (publicKeyInput.value !== text) return;
-        console.log("Invalid or incomplete public key:", error);
         showParagraphError(encryptError, "Could not import public key.");
         return;
     }
@@ -273,7 +273,10 @@ publicKeyInput.addEventListener("input", async () => {
             publicKeyFingerprint.hidden = false;
         } catch (error) {
             if (publicKeyInput.value !== text) return;
-            console.log("Invalid or incomplete public key:", error);
+            console.error(
+                "Public key fingerprint computation failed:",
+                error.name,
+            );
             showParagraphError(
                 encryptError,
                 "Could not compute the fingerprint. Please check that the public key is valid.",
@@ -281,10 +284,13 @@ publicKeyInput.addEventListener("input", async () => {
         }
     } catch (error) {
         if (publicKeyInput.value !== text) return;
-        console.error("Public key import or validation failed:", error);
         if (error instanceof ClavimitError) {
             showParagraphError(encryptError, error.message);
         } else {
+            console.error(
+                "Unexpected recipient public key validation error:",
+                error.name,
+            );
             showParagraphError(
                 encryptError,
                 "Could not import or validate public key.",

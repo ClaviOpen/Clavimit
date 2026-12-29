@@ -5,7 +5,7 @@ import { ClavimitError } from "../exeptions.js";
 
 const SUPPORTED_FORMATS = [new V1Format(), new V2Format()];
 const FORMATS = new Map(SUPPORTED_FORMATS.map((f) => [f.version, f]));
-export const DEFAULT_FORMAT = FORMATS.get(1);
+export const DEFAULT_FORMAT = FORMATS.get(2);
 
 export function getFormat(version) {
     return FORMATS.get(version);

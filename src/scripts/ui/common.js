@@ -4,7 +4,7 @@ import {
     DEFAULT_FORMAT,
     availableFormats,
 } from "../messageFormats/index.js";
-import { clearParagraphError } from "./dom.js";
+import { clearParagraphError, showParagraphError } from "./dom.js";
 
 export function selectedFormat(formatChoiceElement, radioName) {
     const checked = formatChoiceElement.querySelector(
@@ -24,6 +24,7 @@ export function resetFormatChoice(formatChoiceElement, radioName) {
         `input[name="${radioName}"][value="${DEFAULT_FORMAT.version}"]`,
     );
     defaultRadio.checked = true;
+    return defaultRadio;
 }
 
 export function populateFormatChoices(formatChoice, radioName) {

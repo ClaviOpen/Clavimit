@@ -94,6 +94,7 @@ async function resetDecryptionCard() {
     }
     updateSigningPublicKeyVisibility(signingPublicKeyContainer, format);
 }
+
 // ------
 
 // ------ Listeners ------
@@ -125,11 +126,10 @@ signingPublicKeyInput.addEventListener("input", async () => {
     let key;
     try {
         formatter = await detectFormat();
-        console.log("formatter: ", formatter);
+
         key = await formatter.signatureScheme.importPublicKey(text);
-    } catch (error) {
+    } catch {
         if (signingPublicKeyInput.value !== text) return;
-        console.log("Invalid or incomplete public key:", error);
         showParagraphError(
             signingPublicKeyError,
             "Could not import public key.",
@@ -139,7 +139,13 @@ signingPublicKeyInput.addEventListener("input", async () => {
     try {
         formatter.signatureScheme.validatePublicKey(key);
     } catch (error) {
-        console.error(error);
+        if (signingPublicKeyInput.value !== text) return;
+        if (!(error instanceof ClavimitError)) {
+            console.error(
+                "Unexpected signing key validation error:",
+                error.name,
+            );
+        }
         showParagraphError(
             signingPublicKeyError,
             "Signing public key did not pass validation",
@@ -157,6 +163,7 @@ signingPublicKeyInput.addEventListener("input", async () => {
         if (error instanceof ClavimitError) {
             showParagraphError(signingPublicKeyError, error.message);
         } else {
+            console.error("Fingerprint computation failed:", error.name);
             showParagraphError(
                 signingPublicKeyError,
                 "Could not compute the public key fingerprint.",
@@ -167,17 +174,19 @@ signingPublicKeyInput.addEventListener("input", async () => {
 
 privateKeyInput.addEventListener("input", async () => {
     clearParagraphError(decryptError);
+    clearPublicKeyFingerprint();
     const pem = privateKeyInput.value.trim();
     if (!pem) return;
     const problem = checkPrivateKeyShape(pem);
     if (problem) showParagraphError(decryptError, problem);
     try {
         const text = await getReceivedEmailText();
-        const parsed = parseMessage(text);
-        const formatter = parsed.format;
-        console.log(formatter);
+        parseMessage(text);
     } catch (error) {
-        console.error(error);
+        console.error(
+            "Unexpected error detecting the message format:",
+            error.name,
+        );
     }
 });
 
@@ -186,6 +195,8 @@ copyDecryptedTextButton.addEventListener("click", async () => {
 });
 
 decryptButton.addEventListener("click", async () => {
+    decryptButton.disabled = true;
+    decryptButton.textContent = "Decrypting...";
     clearParagraphError(decryptError);
     document.getElementById("decryptionResultArea").hidden = true;
     clearStatus(decryptStatus);
@@ -210,11 +221,10 @@ decryptButton.addEventListener("click", async () => {
         document.getElementById("decryptionResultArea").hidden = false;
         setStatus(decryptStatus, "✓ Message decrypted", true);
     } catch (error) {
-        console.error("Decryption error:", error);
-
         if (error instanceof ClavimitError) {
             showParagraphError(decryptError, error.message);
         } else {
+            console.error("Unexpected decryption error:", error.name);
             showParagraphError(
                 decryptError,
                 "Something went wrong while decrypting the message.",

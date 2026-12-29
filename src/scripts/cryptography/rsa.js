@@ -96,18 +96,9 @@ export class RsaOaep {
                 "The recipient's public key could not be read.",
             );
         }
-        const aesKey = await this.symmetricScheme.generateAESKey();
-        const { ciphertext, iv } = await this.symmetricScheme.encrypt(
-            message,
-            aesKey,
-        );
-        const encryptedKey = await this.constuctEncryptedAESKey(
-            aesKey,
-            recipientRsaKey,
-        );
-        let senderEncKey = null;
+
+        let senderRsaKey = null;
         if (senderPublicKeyPem) {
-            let senderRsaKey;
             try {
                 senderRsaKey = await this.importPublicKey(senderPublicKeyPem);
                 this.validatePublicKey(senderRsaKey);
@@ -117,20 +108,9 @@ export class RsaOaep {
                     "The sender's public key could not be read.",
                 );
             }
-            senderEncKey = await this.constuctEncryptedAESKey(
-                aesKey,
-                senderRsaKey,
-            );
         }
 
-        return {
-            encryptedKeys: {
-                recipient: encryptedKey,
-                sender: senderEncKey,
-            },
-            ciphertext: ciphertext,
-            iv: iv,
-        };
+        return await this.encrypt(message, recipientRsaKey, senderRsaKey);
     }
 
     async encrypt(message, receiverPk, senderPk) {
@@ -416,7 +396,7 @@ export class RsaPss {
                 "The sender's public key could not be read.",
             );
         }
-        console.log(fromBase64(signature));
+
         return await this.verify(
             fromBase64(signature),
             publicKey,
