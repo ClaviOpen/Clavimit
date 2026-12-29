@@ -38,7 +38,16 @@
 				<p id="decryptError" class="error-message" role="alert" hidden></p>
 				<textarea id="privateKey" rows="8" placeholder="-----BEGIN PRIVATE KEY-----"></textarea>
 				<div id="signingPublicKeyContainer" hidden>
-					<label for="signingPublicKey">The sender signing public Key</label>
+					<label for="publicSigningKey">
+						Sender signing public key
+						<span class="optional-badge" tabindex="0">
+							Optional
+							<span class="optional-tooltip" role="tooltip">
+								Without this key, the message can still be decrypted,
+								but its signature and fingerprints will not be verified.
+							</span>
+						</span>
+					</label>
 					<p id="signingPublicKeyHint"></p>
 					<p id="signingPublicKeyError" class="error-message" role="alert" hidden></p>
 					<p id="signingPublicKeyFingerPrint" class="public-key-fingerprint" hidden></p>

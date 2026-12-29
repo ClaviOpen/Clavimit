@@ -274,3 +274,73 @@ input:focus-visible {
     background: var(--error-background);
     border-color: var(--error-border);
 }
+
+.optional-badge {
+    margin-left: 6px;
+    padding: 2px 5px;
+
+    border-radius: 4px;
+
+    color: var(--text-secondary);
+    background: var(--background);
+
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.field-description {
+    display: block;
+    margin-top: 4px;
+
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.optional-badge {
+    position: relative;
+    display: inline-block;
+
+    margin-left: 6px;
+    padding: 2px 5px;
+
+    border-radius: 4px;
+
+    color: var(--text-secondary);
+    background: var(--background);
+
+    font-size: 11px;
+    font-weight: 500;
+
+    cursor: help;
+}
+
+.optional-tooltip {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 10;
+
+    width: 200px;
+    padding: 8px 10px;
+
+    border: 1px solid var(--border);
+    border-radius: 6px;
+
+    background: var(--surface);
+    color: var(--text);
+
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.4;
+
+    visibility: hidden;
+    opacity: 0;
+
+    transition: opacity 0.15s ease;
+}
+
+.optional-badge:hover .optional-tooltip,
+.optional-badge:focus .optional-tooltip {
+    visibility: visible;
+    opacity: 1;
+}
