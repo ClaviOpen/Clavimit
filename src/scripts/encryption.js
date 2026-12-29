@@ -357,11 +357,6 @@ button.addEventListener("click", async () => {
             senderPublicKeyPem: senderPublicKey,
             signingPrivateKeyPem: signingPrivateKey,
         });
-        // const enc = await formatter.encryptMessage(
-        //     text,
-        //     publicKey,
-        //     senderPublicKey,
-        // );
         const message = composeMessage(enc);
         await setEmailText(message);
         setStatus(

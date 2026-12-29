@@ -17,7 +17,7 @@ export class V2Format extends MessageFormat {
             version: 2,
             encryptionScheme: encryptionScheme,
             signatureScheme: signatureScheme,
-            label: "RSA-OAP & RSA-PSS",
+            label: "RSA-OAEP & RSA-PSS",
             keyHint: {
                 algorithm: "RSA",
                 publicEncoding: "PEM/SPKI",
@@ -79,6 +79,9 @@ export class V2Format extends MessageFormat {
             algorithm: V2Format.#SIGN_ALGORITHM,
             senderFingerprint: await computeFingerprint(signingPublicKey),
             recipientFingerprint: await computeFingerprint(publicKey),
+            senderEncryptionFingerprint: senderPublicKey
+                ? await computeFingerprint(senderPublicKey)
+                : null,
             plaintext: message,
         };
         const signature = await this.signatureScheme.signPayload(
@@ -110,6 +113,36 @@ export class V2Format extends MessageFormat {
         };
     }
 
+    async #verifySenderFingerprint(signedMessage, publicSigningKeyPem) {
+        const publicKey =
+            await this.signatureScheme.importPublicKey(publicSigningKeyPem);
+
+        const fingerprint = await computeFingerprint(publicKey);
+
+        return fingerprint === signedMessage.senderFingerprint
+            ? "matched"
+            : "mismatched";
+    }
+
+    async #verifyRecipientFingerprint(signedMessage, privateKeyPem) {
+        const privateKey = await this.encryptionScheme.importPrivateKey(
+            privateKeyPem,
+            true,
+        );
+
+        const publicKey =
+            await this.encryptionScheme.publicKeyFromPrivateKey(privateKey);
+        const fingerprint = await computeFingerprint(publicKey);
+
+        if (fingerprint === signedMessage.recipientFingerprint)
+            return "matched";
+        if (fingerprint === signedMessage.senderEncryptionFingerprint) {
+            return "sender_copy";
+        }
+
+        return "mismatched";
+    }
+
     async decryptMessage({ message, privateKeyPem, publicSigningKeyPem }) {
         const dec = await this.encryptionScheme.decryptMessage(
             message.encryption,
@@ -117,12 +150,64 @@ export class V2Format extends MessageFormat {
             message.keyEncryption.encryptedKeys,
         );
         const decryptedPayload = JSON.parse(dec);
-        await this.signatureScheme.verifySignature(
+        if (!this.#validateDecryptedPayload(decryptedPayload)) {
+            throw new ClavimitError(
+                "INVALID_DECRYPTED_PAYLOAD",
+                "The decrypted payload has an invalid structure.",
+            );
+        }
+
+        const verification = {
+            signature: "unverified",
+            senderFingerprint: "unchecked",
+            recipientFingerprint: "unchecked",
+        };
+        const validSignature = await this.signatureScheme.verifySignature(
             decryptedPayload.signature,
             publicSigningKeyPem,
             decryptedPayload.message,
         );
-        return decryptedPayload.message.plaintext;
+        verification.signature = validSignature ? "verified" : "invalid";
+        if (validSignature) {
+            verification.recipientFingerprint =
+                await this.#verifyRecipientFingerprint(
+                    decryptedPayload.message,
+                    privateKeyPem,
+                );
+            verification.senderFingerprint =
+                await this.#verifySenderFingerprint(
+                    decryptedPayload.message,
+                    publicSigningKeyPem,
+                );
+        }
+        return {
+            plaintext: decryptedPayload.message.plaintext,
+            verification,
+        };
+    }
+
+    #validateDecryptedPayload(payload) {
+        if (!payload || typeof payload !== "object") {
+            return false;
+        }
+
+        const message = payload.message;
+
+        if (!message || typeof message !== "object") {
+            return false;
+        }
+
+        return (
+            message.version === this.version &&
+            message.algorithm === V2Format.#SIGN_ALGORITHM &&
+            typeof message.senderFingerprint === "string" &&
+            typeof message.recipientFingerprint === "string" &&
+            (message.senderEncryptionFingerprint === null ||
+                typeof message.senderEncryptionFingerprint === "string") &&
+            typeof message.plaintext === "string" &&
+            typeof payload.signature === "string" &&
+            payload.signature.length > 0
+        );
     }
 
     validateMessage(message) {

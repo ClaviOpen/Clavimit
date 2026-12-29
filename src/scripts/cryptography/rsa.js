@@ -194,7 +194,7 @@ export class RsaOaep {
                     fromBase64(encryptedKey),
                 );
                 break;
-            } catch (error) {
+            } catch {
                 // This encrypted AES key does not belong to the provided private key.
             }
         }
@@ -224,7 +224,7 @@ export class RsaOaep {
             );
 
             return new TextDecoder().decode(decrypted);
-        } catch (error) {
+        } catch {
             throw new ClavimitError(
                 "DECRYPTION_FAILED",
                 "The message could not be decrypted.",
@@ -315,10 +315,10 @@ export class RsaOaep {
                     name: "RSA-OAEP",
                     hash: "SHA-256",
                 },
-                false,
+                true,
                 ["decrypt"],
             );
-        } catch (error) {
+        } catch {
             throw new ClavimitError(
                 "INVALID_PRIVATE_KEY",
                 "The private key could not be read.",
@@ -346,6 +346,27 @@ export class RsaOaep {
 
     validatePublicKey(key) {
         return Rsa.validatePublicKey(key, "RSA-OAEP");
+    }
+
+    async publicKeyFromPrivateKey(privateKey) {
+        const jwk = await crypto.subtle.exportKey("jwk", privateKey);
+
+        const publicJwk = {
+            kty: "RSA",
+            n: jwk.n,
+            e: jwk.e,
+        };
+
+        return crypto.subtle.importKey(
+            "jwk",
+            publicJwk,
+            {
+                name: "RSA-OAEP",
+                hash: privateKey.algorithm.hash.name,
+            },
+            true,
+            ["encrypt"],
+        );
     }
 }
 
@@ -384,7 +405,7 @@ export class RsaPss {
         );
     }
 
-    async verifySignature(signature, publicKeyPem, plainData) {
+    async verifySignature(signature, publicKeyPem, data) {
         let publicKey;
         try {
             publicKey = await this.importPublicKey(publicKeyPem);
@@ -396,7 +417,11 @@ export class RsaPss {
             );
         }
         console.log(fromBase64(signature));
-        return await this.verify(fromBase64(signature), publicKey, data);
+        return await this.verify(
+            fromBase64(signature),
+            publicKey,
+            new TextEncoder().encode(JSON.stringify(data)),
+        );
     }
 
     async verify(signature, publicKey, plainData) {
@@ -497,7 +522,7 @@ export class RsaPss {
                 extractable,
                 ["sign"],
             );
-        } catch (error) {
+        } catch {
             throw new ClavimitError(
                 "INVALID_PRIVATE_KEY",
                 "The private key could not be read.",

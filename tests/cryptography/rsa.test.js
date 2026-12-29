@@ -46,8 +46,12 @@ describe("encryption and decryption", () => {
         const { publicKey, privateKey } = await generateKeyPair();
 
         const message = "This is a dummy message";
-        const encrypted = await scheme.encryptMessage(message, publicKey);
-        const decrypted = await scheme.decryptMessage(encrypted, privateKey);
+        const encrypted = await scheme.encryptMessage(message, publicKey, null);
+        const decrypted = await scheme.decryptMessage(
+            encrypted,
+            privateKey,
+            encrypted.encryptedKeys,
+        );
 
         expect(decrypted).toBe(message);
     });
@@ -56,8 +60,12 @@ describe("encryption and decryption", () => {
         const { publicKey, privateKey } = await generateKeyPair();
 
         const message = "";
-        const encrypted = await scheme.encryptMessage(message, publicKey);
-        const decrypted = await scheme.decryptMessage(encrypted, privateKey);
+        const encrypted = await scheme.encryptMessage(message, publicKey, null);
+        const decrypted = await scheme.decryptMessage(
+            encrypted,
+            privateKey,
+            encrypted.encryptedKeys,
+        );
 
         expect(decrypted).toBe(message);
     });
@@ -77,6 +85,7 @@ describe("encryption and decryption", () => {
         const decrypted = await scheme.decryptMessage(
             encrypted,
             sender.privateKey,
+            encrypted.encryptedKeys,
         );
 
         expect(decrypted).toBe(message);
@@ -99,6 +108,7 @@ describe("encryption and decryption", () => {
         const decrypted = await scheme.decryptMessage(
             encrypted,
             recipient.privateKey,
+            encrypted.encryptedKeys,
         );
 
         expect(decrypted).toBe(message);
@@ -140,6 +150,7 @@ describe("encryption and decryption", () => {
         const encrypted = await scheme.encryptMessage(
             "dummy message",
             recipient.publicKey,
+            null,
         );
 
         expect(encrypted.encryptedKeys.recipient).toBeTypeOf("string");
@@ -174,7 +185,11 @@ describe("encryption and decryption", () => {
         );
 
         await expect(
-            scheme.decryptMessage(encrypted, stranger.privateKey),
+            scheme.decryptMessage(
+                encrypted,
+                stranger.privateKey,
+                encrypted.encryptedKeys,
+            ),
         ).rejects.toMatchObject({
             code: "DECRYPTION_FAILED",
         });
@@ -248,6 +263,7 @@ describe("encryption and decryption", () => {
         const decrypted = await scheme.decryptMessage(
             encryptedMessage,
             privateKeyPem,
+            encryptedMessage.encryptedKeys,
         );
         expect(decrypted).toBe(plaintext);
     });

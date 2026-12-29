@@ -4,13 +4,14 @@
 // mode toggling. Coordinates cryptography.js (encryption/decryption),
 // emailParser.js (reading/writing Gmail content), and
 // messageFormat.js (wrapping/unwrapping the Clavimit message format).
-
+import { computeFingerprint } from "./cryptography/utils.js";
 import { getReceivedEmailText } from "./emailParser.js";
 import { parseMessage } from "./messageFormats/index.js";
 import { ClavimitError } from "./exeptions.js";
 import {
     checkPrivateKeyShape,
     updateSigningPublicKeyVisibility,
+    displayVerificationStatus,
 } from "./ui/decryption.js";
 import {
     setStatus,
@@ -38,6 +39,12 @@ const signingPublicKeyError = document.getElementById("signingPublicKeyError");
 const signingPublicKeyFingerPrint = document.getElementById(
     "signingPublicKeyFingerPrint",
 );
+const verificationElements = {
+    container: document.getElementById("verificationStatus"),
+    signature: document.getElementById("signatureStatus"),
+    senderFingerprint: document.getElementById("senderFingerprintStatus"),
+    recipientFingerprint: document.getElementById("recipientFingerprintStatus"),
+};
 
 // ------  Utils funcs ------
 async function detectPrivateKeyHint(format) {
@@ -45,6 +52,7 @@ async function detectPrivateKeyHint(format) {
         const hint = `Paste your ${format.keyHint.algorithm} private key in ${format.keyHint.privateEncoding} format, or load it from a file.`;
         return hint;
     } catch (error) {
+        console.error(error);
         return "Paste your private key in PEM/PKCS#8 format or load it from a file.";
     }
 }
@@ -61,11 +69,23 @@ function clearDecryptionResult() {
     decryptionResultArea.hidden = true;
 }
 
-// ------
+function clearPublicKeyFingerprint() {
+    signingPublicKeyFingerPrint.textContent = "";
+    signingPublicKeyFingerPrint.hidden = true;
+}
 
-// ------ Listeners ------
-decryptCard.addEventListener("toggle", async () => {
+function clearDecryptionKeys() {
+    privateKeyInput.value = "";
+    privateKeyFile.value = "";
+    signingPublicFile.value = "";
+    signingPublicKeyInput.value = "";
+
+    clearPublicKeyFingerprint();
+}
+
+async function resetDecryptionCard() {
     clearDecryptionResult();
+    clearDecryptionKeys();
     const format = await detectFormat();
     const privateKeyHint = document.getElementById("privateKeyHint");
     if (decryptCard.open) {
@@ -73,7 +93,11 @@ decryptCard.addEventListener("toggle", async () => {
         privateKeyHint.textContent = hint;
     }
     updateSigningPublicKeyVisibility(signingPublicKeyContainer, format);
-});
+}
+// ------
+
+// ------ Listeners ------
+decryptCard.addEventListener("toggle", async () => await resetDecryptionCard());
 
 privateKeyFile.addEventListener("change", async () => {
     await keyFileParser(
@@ -122,11 +146,14 @@ signingPublicKeyInput.addEventListener("input", async () => {
         );
     }
     try {
+        const fingerprint = await computeFingerprint(key);
         if (signingPublicKeyInput.value !== text) return;
         signingPublicKeyFingerPrint.textContent = `SHA-256 fingerprint: ${fingerprint}`;
+
         signingPublicKeyFingerPrint.hidden = false;
     } catch (error) {
-        if (signingPublicKeyError.value !== text) return;
+        if (signingPublicKeyInput.value !== text) return;
+
         if (error instanceof ClavimitError) {
             showParagraphError(signingPublicKeyError, error.message);
         } else {
@@ -173,12 +200,13 @@ decryptButton.addEventListener("click", async () => {
         const text = await getReceivedEmailText();
         const parsed = parseMessage(text);
         const formatter = parsed.format;
-        const plaintext = await formatter.decryptMessage({
+        const decrypted = await formatter.decryptMessage({
             message: parsed.message,
             privateKeyPem: privateKey,
             publicSigningKeyPem: signingPublicKeyInput.value,
         });
-        decryptedText.value = plaintext;
+        decryptedText.value = decrypted.plaintext;
+        displayVerificationStatus(verificationElements, decrypted.verification);
         document.getElementById("decryptionResultArea").hidden = false;
         setStatus(decryptStatus, "✓ Message decrypted", true);
     } catch (error) {
@@ -195,7 +223,6 @@ decryptButton.addEventListener("click", async () => {
     } finally {
         decryptButton.disabled = false;
         decryptButton.textContent = "Decrypt Email";
-        privateKeyInput.value = "";
-        privateKeyFile.value = "";
+        clearDecryptionKeys();
     }
 });
