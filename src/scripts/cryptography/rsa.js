@@ -266,7 +266,7 @@ export class RsaOaep {
         }
     }
 
-    async importPrivateKey(pem) {
+    async importPrivateKey(pem, extractable = false) {
         try {
             if (
                 !pem.includes("-----BEGIN PRIVATE KEY-----") ||
@@ -295,7 +295,7 @@ export class RsaOaep {
                     name: "RSA-OAEP",
                     hash: "SHA-256",
                 },
-                true,
+                extractable,
                 ["decrypt"],
             );
         } catch {

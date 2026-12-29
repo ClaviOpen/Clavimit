@@ -37,12 +37,21 @@ export class V1Format extends MessageFormat {
         };
     }
 
-    async decryptMessage(message, privateKeyPem) {
-        const dec = await this.encryptionScheme.decryptMessage(
+    async decryptMessage({ message, privateKeyPem }) {
+        const plaintext = await this.encryptionScheme.decryptMessage(
             message,
             privateKeyPem,
+            message.encryptedKeys,
         );
-        return dec;
+
+        return {
+            plaintext,
+            verification: {
+                signature: "not_supported",
+                senderFingerprint: "not_supported",
+                recipientFingerprint: "not_supported",
+            },
+        };
     }
 
     validateMessage(message) {

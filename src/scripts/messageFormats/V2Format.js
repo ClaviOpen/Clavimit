@@ -59,6 +59,7 @@ export class V2Format extends MessageFormat {
             await this.signatureScheme.publicKeyFromPrivateKey(
                 signingPrivateKey,
             );
+        this.signatureScheme.validatePublicKey(signingPublicKey);
 
         const publicKey = await this.#importEncryptionPublicKey(
             publicKeyPem,
