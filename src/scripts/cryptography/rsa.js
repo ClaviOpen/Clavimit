@@ -396,9 +396,22 @@ export class RsaPss {
                 "The sender's public key could not be read.",
             );
         }
+        let singBytes;
+        try {
+            singBytes = fromBase64(signature);
+        } catch (error) {
+            if (error.name !== "InvalidCharacterError") {
+                throw error;
+            }
+
+            throw new ClavimitError(
+                "INVALID_SIGNATURE_ENCODING",
+                "The signature could not be decoded.",
+            );
+        }
 
         return await this.verify(
-            fromBase64(signature),
+            singBytes,
             publicKey,
             new TextEncoder().encode(JSON.stringify(data)),
         );

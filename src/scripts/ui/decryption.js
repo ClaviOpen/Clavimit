@@ -85,8 +85,11 @@ export function displayVerificationStatus(elements, verification) {
     for (const [name, messages] of Object.entries(VERIFICATION_MESSAGES)) {
         displayStatus(elements[name], messages[verification?.[name]]);
     }
+    elements.error.textContent = verification?.error ?? "";
+    elements.error.hidden = !verification?.error;
 
-    elements.container.hidden = Object.keys(VERIFICATION_MESSAGES).every(
-        (name) => elements[name].hidden,
-    );
+    elements.container.hidden =
+        Object.keys(VERIFICATION_MESSAGES).every(
+            (name) => elements[name].hidden,
+        ) && elements.error.hidden;
 }

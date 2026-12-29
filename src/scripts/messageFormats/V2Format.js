@@ -162,39 +162,41 @@ export class V2Format extends MessageFormat {
             signature: "unverified",
             senderFingerprint: "unchecked",
             recipientFingerprint: "unchecked",
+            error: null,
         };
 
         if (publicSigningKeyPem?.trim()) {
-            let validSignature = false;
-
             try {
-                validSignature = await this.signatureScheme.verifySignature(
-                    decryptedPayload.signature,
-                    publicSigningKeyPem,
-                    decryptedPayload.message,
-                );
+                const validSignature =
+                    await this.signatureScheme.verifySignature(
+                        decryptedPayload.signature,
+                        publicSigningKeyPem,
+                        decryptedPayload.message,
+                    );
+
                 verification.signature = validSignature
                     ? "verified"
                     : "invalid";
-            } catch (error) {
-                if (!(error instanceof ClavimitError)) {
-                    throw error;
+                if (validSignature) {
+                    verification.senderFingerprint =
+                        await this.#verifySenderFingerprint(
+                            decryptedPayload.message,
+                            publicSigningKeyPem,
+                        );
+                    verification.recipientFingerprint =
+                        await this.#verifyRecipientFingerprint(
+                            decryptedPayload.message,
+                            privateKeyPem,
+                        );
                 }
-                verification.signature = "unverified";
-                verification.error = error.message;
-            }
-
-            if (validSignature) {
-                verification.recipientFingerprint =
-                    await this.#verifyRecipientFingerprint(
-                        decryptedPayload.message,
-                        privateKeyPem,
-                    );
-                verification.senderFingerprint =
-                    await this.#verifySenderFingerprint(
-                        decryptedPayload.message,
-                        publicSigningKeyPem,
-                    );
+            } catch (error) {
+                if (error instanceof ClavimitError) {
+                    verification.error = error.message;
+                } else {
+                    console.error("Unexpected verification error:", error.name);
+                    verification.error =
+                        "The verification process could not be completed.";
+                }
             }
         }
 

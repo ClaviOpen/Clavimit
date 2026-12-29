@@ -44,6 +44,7 @@ const verificationElements = {
     signature: document.getElementById("signatureStatus"),
     senderFingerprint: document.getElementById("senderFingerprintStatus"),
     recipientFingerprint: document.getElementById("recipientFingerprintStatus"),
+    error: document.getElementById("verificationError"),
 };
 
 // ------  Utils funcs ------
