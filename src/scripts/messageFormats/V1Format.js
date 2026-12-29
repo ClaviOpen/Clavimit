@@ -55,17 +55,26 @@ export class V1Format extends MessageFormat {
     }
 
     validateMessage(message) {
-        if (!message) {
+        if (!message || typeof message !== "object" || Array.isArray(message)) {
             return false;
         }
+
+        const encryptedKeys = message.encryptedKeys;
+        if (
+            !encryptedKeys ||
+            typeof encryptedKeys !== "object" ||
+            Array.isArray(encryptedKeys)
+        ) {
+            return false;
+        }
+
         return (
             message.version === this.version &&
             message.algorithm === V1Format.#ALGORITHM &&
             message.keyAlgorithm === V1Format.#KEY_ALGORITHM &&
-            typeof message.encryptedKeys === "object" &&
-            typeof message.encryptedKeys.recipient === "string" &&
-            (message.encryptedKeys.sender === null ||
-                typeof message.encryptedKeys.sender === "string") &&
+            typeof encryptedKeys.recipient === "string" &&
+            (encryptedKeys.sender === null ||
+                typeof encryptedKeys.sender === "string") &&
             typeof message.iv === "string" &&
             typeof message.ciphertext === "string"
         );

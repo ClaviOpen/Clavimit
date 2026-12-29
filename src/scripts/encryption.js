@@ -164,7 +164,10 @@ gmailCompose.addEventListener("change", updateComposeModeVisibility);
 
 encryptCard.addEventListener("toggle", resetEncryptionCard);
 
-encryptWithSenderKeyCheckBox.addEventListener("change",updateSenderKeyVisibility);
+encryptWithSenderKeyCheckBox.addEventListener(
+    "change",
+    updateSenderKeyVisibility,
+);
 
 publicKeyFile.addEventListener("change", async () => {
     await publicKeyFileParser(publicKeyFile, publicKeyInput, encryptError);

@@ -163,24 +163,41 @@ export class V2Format extends MessageFormat {
             senderFingerprint: "unchecked",
             recipientFingerprint: "unchecked",
         };
-        const validSignature = await this.signatureScheme.verifySignature(
-            decryptedPayload.signature,
-            publicSigningKeyPem,
-            decryptedPayload.message,
-        );
-        verification.signature = validSignature ? "verified" : "invalid";
-        if (validSignature) {
-            verification.recipientFingerprint =
-                await this.#verifyRecipientFingerprint(
-                    decryptedPayload.message,
-                    privateKeyPem,
-                );
-            verification.senderFingerprint =
-                await this.#verifySenderFingerprint(
-                    decryptedPayload.message,
+
+        if (publicSigningKeyPem?.trim()) {
+            let validSignature = false;
+
+            try {
+                validSignature = await this.signatureScheme.verifySignature(
+                    decryptedPayload.signature,
                     publicSigningKeyPem,
+                    decryptedPayload.message,
                 );
+                verification.signature = validSignature
+                    ? "verified"
+                    : "invalid";
+            } catch (error) {
+                if (!(error instanceof ClavimitError)) {
+                    throw error;
+                }
+                verification.signature = "unverified";
+                verification.error = error.message;
+            }
+
+            if (validSignature) {
+                verification.recipientFingerprint =
+                    await this.#verifyRecipientFingerprint(
+                        decryptedPayload.message,
+                        privateKeyPem,
+                    );
+                verification.senderFingerprint =
+                    await this.#verifySenderFingerprint(
+                        decryptedPayload.message,
+                        publicSigningKeyPem,
+                    );
+            }
         }
+
         return {
             plaintext: decryptedPayload.message.plaintext,
             verification,
@@ -212,20 +229,45 @@ export class V2Format extends MessageFormat {
     }
 
     validateMessage(message) {
-        if (!message) {
+        if (!message || typeof message !== "object" || Array.isArray(message)) {
             return false;
         }
+
+        const encryption = message.encryption;
+        const keyEncryption = message.keyEncryption;
+        if (
+            !encryption ||
+            typeof encryption !== "object" ||
+            Array.isArray(encryption)
+        ) {
+            return false;
+        }
+        if (
+            !keyEncryption ||
+            typeof keyEncryption !== "object" ||
+            Array.isArray(keyEncryption)
+        ) {
+            return false;
+        }
+
+        const encryptedKeys = keyEncryption.encryptedKeys;
+        if (
+            !encryptedKeys ||
+            typeof encryptedKeys !== "object" ||
+            Array.isArray(encryptedKeys)
+        ) {
+            return false;
+        }
+
         return (
             message.version === this.version &&
-            message.encryption.algorithm === V2Format.#ALGORITHM &&
-            message.keyEncryption.algorithm === V2Format.#KEY_ALGORITHM &&
-            typeof message.keyEncryption.encryptedKeys === "object" &&
-            typeof message.keyEncryption.encryptedKeys.recipient === "string" &&
-            (message.keyEncryption.encryptedKeys.sender === null ||
-                typeof message.keyEncryption.encryptedKeys.sender ===
-                    "string") &&
-            typeof message.encryption.iv === "string" &&
-            typeof message.encryption.ciphertext === "string"
+            encryption.algorithm === V2Format.#ALGORITHM &&
+            keyEncryption.algorithm === V2Format.#KEY_ALGORITHM &&
+            typeof encryptedKeys.recipient === "string" &&
+            (encryptedKeys.sender === null ||
+                typeof encryptedKeys.sender === "string") &&
+            typeof encryption.iv === "string" &&
+            typeof encryption.ciphertext === "string"
         );
     }
 }

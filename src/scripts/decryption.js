@@ -120,6 +120,7 @@ signingPublicFile.addEventListener("change", async () => {
 
 signingPublicKeyInput.addEventListener("input", async () => {
     clearParagraphError(signingPublicKeyError);
+    clearPublicKeyFingerprint();
     const text = signingPublicKeyInput.value;
     if (!text.trim()) return;
     let formatter;
@@ -150,6 +151,7 @@ signingPublicKeyInput.addEventListener("input", async () => {
             signingPublicKeyError,
             "Signing public key did not pass validation",
         );
+        return;
     }
     try {
         const fingerprint = await computeFingerprint(key);
@@ -174,7 +176,6 @@ signingPublicKeyInput.addEventListener("input", async () => {
 
 privateKeyInput.addEventListener("input", async () => {
     clearParagraphError(decryptError);
-    clearPublicKeyFingerprint();
     const pem = privateKeyInput.value.trim();
     if (!pem) return;
     const problem = checkPrivateKeyShape(pem);
