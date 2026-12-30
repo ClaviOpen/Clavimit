@@ -12,13 +12,6 @@
 </head>
 
 <body class="sidebar">
-	<svg xmlns="http://www.w3.org/2000/svg" class="svg-definitions" aria-hidden="true">
-    	<symbol id="icon-upload" viewBox="0 0 24 24">
-        	<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-        	<polyline points="17 8 12 3 7 8"/>
-        	<line x1="12" y1="3" x2="12" y2="15"/>
-    	</symbol>
-	</svg>
 
 	<main class="container">
 
@@ -39,39 +32,18 @@
 
 			<div class="card-content">
 
-				<label for="privateKey">Private Key</label>
-				<p id="privateKeyHint"></p>
-				<input type="file" id="privateKeyFile" class="key-file-input" accept=".pem,.key,.txt">
-				<label for="privateKeyFile" class="key-file-button">
-					<svg class="upload-icon" aria-hidden="true">
-						<use href="#icon-upload"/>
-					</svg>
-					Import private key
+				<label for="privateKey">
+					Private Key
 				</label>
+
+				<p>
+					Paste your RSA private key in PEM/PKCS#8 format,
+					or load it from a file.
+				</p>
+
+				<input type="file" id="privateKeyFile" accept=".pem,.key,.txt">
 				<p id="decryptError" class="error-message" role="alert" hidden></p>
 				<textarea id="privateKey" rows="8" placeholder="-----BEGIN PRIVATE KEY-----"></textarea>
-				<div id="signingPublicKeyContainer" hidden>
-					<div class="compose-option">
-						<input type="checkbox" id="verifySignature" checked>
-						<label for="verifySignature">
-							<strong>Verify message authenticity</strong>
-							<small>Verify the signature and public key fingerprints.</small>
-						</label>
-					</div>
-					<div id="signingPublicKeyFields">
-						<p id="signingPublicKeyHint"></p>
-						<p id="signingPublicKeyError" class="error-message" role="alert" hidden></p>
-						<p id="signingPublicKeyFingerPrint" class="public-key-fingerprint" hidden></p>
-						<input type="file" id="signingPublicFile" class="key-file-input" accept=".pem,.key,.txt">
-						<label for="signingPublicFile" class="key-file-button">
-							<svg class="upload-icon" aria-hidden="true">
-								<use href="#icon-upload"/>
-							</svg>
-							Import public key
-						</label>
-						<textarea id="signingPublicKeyInput" rows="8" placeholder="-----BEGIN PUBLIC KEY-----"></textarea>
-					</div>
-				</div>
 
 				<button id="dec">
 					Decrypt Email
@@ -90,12 +62,6 @@
 								stroke="currentColor" stroke-width="2" />
 						</svg>
 					</button>
-					<div id="verificationStatus" class="verification-status" hidden>
-						<p id="signatureStatus" class="verification-item" hidden></p>
-						<p id="senderFingerprintStatus" class="verification-item" hidden></p>
-						<p id="recipientFingerprintStatus" class="verification-item" hidden></p>
-						<p id="verificationError" class="verification-item warning" hidden></p>
-					</div>
 				</div>
 			</div>
 		</details>
@@ -110,50 +76,24 @@
 
 			<div class="card-content">
 
-				<fieldset id="formatChoice">
-					<legend>Message format</legend>
-				</fieldset>
-
-				<label for="publicKey">Recipient Public Key</label>
-				<p id="publicKeyHint"></p>
-				<input type="file" id="publicKeyFile" class="key-file-input" accept=".pem,.key,.pub">
-				<label for="publicKeyFile" class="key-file-button">
-					<svg class="upload-icon" aria-hidden="true">
-						<use href="#icon-upload"/>
-					</svg>
-					Import public key
+				<label for="publicKey">
+					Recipient Public Key
 				</label>
-				<p id="publicKeyFingerPrint" class="public-key-fingerprint" hidden></p>
+
+				<p>
+					Paste the recipient's RSA public key in PEM/SPKI format
+					or load it from a file.
+				</p>
+
+				<input type="file" id="publicKeyFile" accept=".pem,.key,.txt">
 				<p id="encryptError" class="error-message" hidden></p>
 				<textarea id="publicKey" rows="8" placeholder="-----BEGIN PUBLIC KEY-----"></textarea>
-				<div id="signingPrivateKeyContainer" hidden>
-					<label for="signingPrivateKey">Your Signing Private Key</label>
-					<p id="signingPrivateKeyHint"></p>
-					<input type="file" id="signingPrivateKeyFile" class="key-file-input" accept=".pem,.key">
-					<label for="signingPrivateKeyFile" class="key-file-button">
-						<svg class="upload-icon" aria-hidden="true">
-							<use href="#icon-upload"/>
-						</svg>
-						Import private key
-					</label>
-					<p id="signingSKError" class="error-message" hidden></p>
-					<textarea id="signingPrivateKey" rows="8" placeholder="-----BEGIN PRIVATE KEY-----"></textarea>
-				</div>
-
 				<label for="encryptWithSenderPublicKey">
 					<input type="checkbox" id="encryptWithSenderPublicKey">
 					Keep a decryptable copy for the sender
 				</label>
 				<div id="encryptWithSenderPublicKeyDiv" hidden>
-					<p id="senderPublicKeyHint"></p>
-					<input type="file" id="senderPublicKeyFile" class="key-file-input" accept=".pem,.key,.pub">
-					<label for="senderPublicKeyFile" class="key-file-button">
-						<svg class="upload-icon" aria-hidden="true">
-							<use href="#icon-upload"/>
-						</svg>
-						Import public key
-					</label>
-					<p id="senderPKError" class="error-message" hidden></p>
+					<input type="file" id="senderPublicKeyFile" accept=".pem,.key,.txt">
 					<textarea id="senderPublicKey" rows="8" placeholder="-----BEGIN PUBLIC KEY-----"></textarea>
 				</div>
 				<fieldset>
@@ -208,10 +148,7 @@
 				<h2>Tools</h2>
 			</summary>
 			<div class="card-content" id="keyGeneration">
-				<h3>Generate asymmetric key pair</h3>
-				<fieldset id="formatChoiceKeyGeneration">
-					<legend>Message format</legend>
-				</fieldset>
+				<h3>Generate RSA key pair</h3>
 				<p>
 					Optionally generate a new RSA key pair for use with Clavimit.
 					You can also use an existing compatible RSA key pair.
@@ -224,56 +161,25 @@
 						messages sent to this key pair.
 					</p>
 				</div>
-				<div id="generatedKeys" hidden>
-					<section id="generatedEncryptionKeys" hidden>
-						<h4>Encryption keys</h4>
-						<p>Used to encrypt and decrypt messages.</p>
-
-						<div id="generatePublicKeyDiv" hidden>
-							<label for="generatedPublicKey">
-								Encryption Public Key
-							</label>
-							<textarea id="generatedPublicKey" rows="8" readonly></textarea>
-							<button id="downloadPublicKey" class="secondary-button">
-								Download encryption public key
-							</button>
-						</div>
-
-						<div id="generatePrivateKeyDiv" hidden>
-							<label for="generatedPrivateKey">
-								Encryption Private Key
-							</label>
-							<textarea id="generatedPrivateKey" rows="8" readonly></textarea>
-							<button id="downloadPrivateKey" class="secondary-button">
-								Download encryption private key
-							</button>
-						</div>
-					</section>
-
-					<section id="generatedSigningKeys" hidden>
-						<h4>Signing keys</h4>
-						<p>Used to sign messages and verify signatures.</p>
-
-						<div id="generatePublicSigningKeyDiv" hidden>
-							<label for="generatedPublicSigningKey">
-								Signing Public Key
-							</label>
-							<textarea id="generatedPublicSigningKey" rows="8" readonly></textarea>
-							<button id="downloadPublicSigningKey" class="secondary-button">
-								Download signing public key
-							</button>
-						</div>
-
-						<div id="generatePrivateSigningKeyDiv" hidden>
-							<label for="generatedPrivateSigningKey">
-								Signing Private Key
-							</label>
-							<textarea id="generatedPrivateSigningKey" rows="8" readonly></textarea>
-							<button id="downloadPrivateSigningKey" class="secondary-button">
-								Download signing private key
-							</button>
-						</div>
-					</section>
+				<div id="generatedKeys">
+					<div id="generatePublicKeyDiv" hidden>
+						<label for="generatedPublicKey">
+							Public Key
+						</label>
+						<textarea id="generatedPublicKey" rows="8" readonly></textarea>
+						<button id="downloadPublicKey" class="secondary-button">
+							Download public key
+						</button>
+					</div>
+					<div id="generatePrivateKeyDiv" hidden>
+						<label for="generatedPrivateKey">
+							Private Key
+						</label>
+						<textarea id="generatedPrivateKey" rows="8" readonly></textarea>
+						<button id="downloadPrivateKey" class="secondary-button">
+							Download private key
+						</button>
+					</div>
 				</div>
 
 				<button id="generateKeyPair">
@@ -283,9 +189,8 @@
 			</div>
 		</details>
 	</main>
-	<script type="module" src="scripts/keyGeneration.js"></script>
-	<script type="module" src="scripts/encryption.js"></script>
-	<script type="module" src="scripts/decryption.js"></script>
+
+	<script type="module" src="scripts/content.js"></script>
 	<script type="module" src="scripts/sidebar.js"></script>
 
 </body>
