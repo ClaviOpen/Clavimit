@@ -1,10 +1,11 @@
 import { V1Format } from "./V1Format.js";
+import { V2Format } from "./V2Format.js";
 import { MESSAGE_BEGIN, MESSAGE_END } from "../config.js";
 import { ClavimitError } from "../exeptions.js";
 
-const SUPPORTED_FORMATS = [new V1Format()];
+const SUPPORTED_FORMATS = [new V1Format(), new V2Format()];
 const FORMATS = new Map(SUPPORTED_FORMATS.map((f) => [f.version, f]));
-export const DEFAULT_FORMAT = FORMATS.get(1);
+export const DEFAULT_FORMAT = FORMATS.get(2);
 
 export function getFormat(version) {
     return FORMATS.get(version);
