@@ -12,6 +12,13 @@
 </head>
 
 <body class="sidebar">
+	<svg xmlns="http://www.w3.org/2000/svg" class="svg-definitions" aria-hidden="true">
+    	<symbol id="icon-upload" viewBox="0 0 24 24">
+        	<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        	<polyline points="17 8 12 3 7 8"/>
+        	<line x1="12" y1="3" x2="12" y2="15"/>
+    	</symbol>
+	</svg>
 
 	<main class="container">
 
@@ -34,7 +41,13 @@
 
 				<label for="privateKey">Private Key</label>
 				<p id="privateKeyHint"></p>
-				<input type="file" id="privateKeyFile" accept=".pem,.key,.txt">
+				<input type="file" id="privateKeyFile" class="key-file-input" accept=".pem,.key,.txt">
+				<label for="privateKeyFile" class="key-file-button">
+					<svg class="upload-icon" aria-hidden="true">
+						<use href="#icon-upload"/>
+					</svg>
+					Import private key
+				</label>
 				<p id="decryptError" class="error-message" role="alert" hidden></p>
 				<textarea id="privateKey" rows="8" placeholder="-----BEGIN PRIVATE KEY-----"></textarea>
 				<div id="signingPublicKeyContainer" hidden>
@@ -45,23 +58,17 @@
 							<small>Verify the signature and public key fingerprints.</small>
 						</label>
 					</div>
-					<!--
-					<label for="publicSigningKey">
-						Sender signing public key
-						<span class="optional-badge" tabindex="0">
-							Optional
-							<span class="optional-tooltip" role="tooltip">
-								Without this key, the message can still be decrypted,
-								but its signature and fingerprints will not be verified.
-							</span>
-						</span>
-					</label>
-					-->
 					<div id="signingPublicKeyFields">
 						<p id="signingPublicKeyHint"></p>
 						<p id="signingPublicKeyError" class="error-message" role="alert" hidden></p>
 						<p id="signingPublicKeyFingerPrint" class="public-key-fingerprint" hidden></p>
-						<input type="file" id="signingPublicFile" accept=".pem,.key,.txt">
+						<input type="file" id="signingPublicFile" class="key-file-input" accept=".pem,.key,.txt">
+						<label for="signingPublicFile" class="key-file-button">
+							<svg class="upload-icon" aria-hidden="true">
+								<use href="#icon-upload"/>
+							</svg>
+							Import public key
+						</label>
 						<textarea id="signingPublicKeyInput" rows="8" placeholder="-----BEGIN PUBLIC KEY-----"></textarea>
 					</div>
 				</div>
@@ -109,14 +116,26 @@
 
 				<label for="publicKey">Recipient Public Key</label>
 				<p id="publicKeyHint"></p>
-				<input type="file" id="publicKeyFile" accept=".pem,.key,.txt">
+				<input type="file" id="publicKeyFile" class="key-file-input" accept=".pem,.key,.pub">
+				<label for="publicKeyFile" class="key-file-button">
+					<svg class="upload-icon" aria-hidden="true">
+						<use href="#icon-upload"/>
+					</svg>
+					Import public key
+				</label>
 				<p id="publicKeyFingerPrint" class="public-key-fingerprint" hidden></p>
 				<p id="encryptError" class="error-message" hidden></p>
 				<textarea id="publicKey" rows="8" placeholder="-----BEGIN PUBLIC KEY-----"></textarea>
 				<div id="signingPrivateKeyContainer" hidden>
 					<label for="signingPrivateKey">Your Signing Private Key</label>
 					<p id="signingPrivateKeyHint"></p>
-					<input type="file" id="signingPrivateKeyFile" accept=".pem,.key,.txt">
+					<input type="file" id="signingPrivateKeyFile" class="key-file-input" accept=".pem,.key">
+					<label for="signingPrivateKeyFile" class="key-file-button">
+						<svg class="upload-icon" aria-hidden="true">
+							<use href="#icon-upload"/>
+						</svg>
+						Import private key
+					</label>
 					<p id="signingSKError" class="error-message" hidden></p>
 					<textarea id="signingPrivateKey" rows="8" placeholder="-----BEGIN PRIVATE KEY-----"></textarea>
 				</div>
@@ -127,7 +146,13 @@
 				</label>
 				<div id="encryptWithSenderPublicKeyDiv" hidden>
 					<p id="senderPublicKeyHint"></p>
-					<input type="file" id="senderPublicKeyFile" accept=".pem,.key,.txt">
+					<input type="file" id="senderPublicKeyFile" class="key-file-input" accept=".pem,.key,.pub">
+					<label for="senderPublicKeyFile" class="key-file-button">
+						<svg class="upload-icon" aria-hidden="true">
+							<use href="#icon-upload"/>
+						</svg>
+						Import public key
+					</label>
 					<p id="senderPKError" class="error-message" hidden></p>
 					<textarea id="senderPublicKey" rows="8" placeholder="-----BEGIN PUBLIC KEY-----"></textarea>
 				</div>
