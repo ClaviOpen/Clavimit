@@ -1,9 +1,3 @@
-// Main UI controller for Clavimit's side panel.
-// Wires up all user interactions: encrypt/decrypt buttons, RSA key
-// pair generation, key file imports, and Gmail compose/secure-compose
-// mode toggling. Coordinates cryptography.js (encryption/decryption),
-// emailParser.js (reading/writing Gmail content), and
-// messageFormat.js (wrapping/unwrapping the Clavimit message format).
 import { computeFingerprint } from "./cryptography/utils.js";
 import { getReceivedEmailText } from "./emailParser.js";
 import { parseMessage } from "./messageFormats/index.js";
@@ -46,6 +40,10 @@ const verificationElements = {
     recipientFingerprint: document.getElementById("recipientFingerprintStatus"),
     error: document.getElementById("verificationError"),
 };
+const verifySignature = document.getElementById("verifySignature");
+const signingPublicKeyFields = document.getElementById(
+    "signingPublicKeyFields",
+);
 
 // ------  Utils funcs ------
 async function detectPrivateKeyHint(format) {
@@ -96,9 +94,17 @@ async function resetDecryptionCard() {
     updateSigningPublicKeyVisibility(signingPublicKeyContainer, format);
 }
 
+function updateVerificationKeyVisibility() {
+    const enabled = verifySignature.checked;
+
+    signingPublicKeyFields.hidden = !enabled;
+    signingPublicKeyInput.required = enabled;
+}
 // ------
 
 // ------ Listeners ------
+verifySignature.addEventListener("change", updateVerificationKeyVisibility);
+
 decryptCard.addEventListener("toggle", async () => await resetDecryptionCard());
 
 privateKeyFile.addEventListener("change", async () => {

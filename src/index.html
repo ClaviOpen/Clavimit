@@ -38,6 +38,14 @@
 				<p id="decryptError" class="error-message" role="alert" hidden></p>
 				<textarea id="privateKey" rows="8" placeholder="-----BEGIN PRIVATE KEY-----"></textarea>
 				<div id="signingPublicKeyContainer" hidden>
+					<div class="compose-option">
+						<input type="checkbox" id="verifySignature" checked>
+						<label for="verifySignature">
+							<strong>Verify message authenticity</strong>
+							<small>Verify the signature and public key fingerprints.</small>
+						</label>
+					</div>
+					<!--
 					<label for="publicSigningKey">
 						Sender signing public key
 						<span class="optional-badge" tabindex="0">
@@ -48,11 +56,14 @@
 							</span>
 						</span>
 					</label>
-					<p id="signingPublicKeyHint"></p>
-					<p id="signingPublicKeyError" class="error-message" role="alert" hidden></p>
-					<p id="signingPublicKeyFingerPrint" class="public-key-fingerprint" hidden></p>
-					<input type="file" id="signingPublicFile" accept=".pem,.key,.txt">
-					<textarea id="signingPublicKeyInput" rows="8" placeholder="-----BEGIN PUBLIC KEY-----"></textarea>
+					-->
+					<div id="signingPublicKeyFields">
+						<p id="signingPublicKeyHint"></p>
+						<p id="signingPublicKeyError" class="error-message" role="alert" hidden></p>
+						<p id="signingPublicKeyFingerPrint" class="public-key-fingerprint" hidden></p>
+						<input type="file" id="signingPublicFile" accept=".pem,.key,.txt">
+						<textarea id="signingPublicKeyInput" rows="8" placeholder="-----BEGIN PUBLIC KEY-----"></textarea>
+					</div>
 				</div>
 
 				<button id="dec">
