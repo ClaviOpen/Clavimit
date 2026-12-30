@@ -163,13 +163,6 @@ Some areas currently planned for development include:
 * **UI and accessibility improvements**
 * **Documentation improvements**
 
-Potential longer-term features include:
-
-* public-key fingerprint display
-* digital signatures
-* signature verification using user-provided public keys
-* support for additional cryptographic algorithms
-
 Take a look at the [open issues](https://github.com/ClaviOpen/Clavimit/issues) to find something you would like to work on.
 
 ## Security-related changes

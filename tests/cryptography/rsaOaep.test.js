@@ -1,10 +1,6 @@
 import { describe, it, expect } from "vitest";
-import {
-    encryptMessage,
-    decryptMessage,
-    importPrivateKey,
-    validateRsaKeyForEncryption,
-} from "#src/scripts/cryptography";
+import { RsaOaep } from "#src/scripts/cryptography/rsa";
+import { aesGcm } from "#src/scripts/cryptography/aes";
 import { ClavimitError } from "#src/scripts/exeptions";
 
 async function generateKeyPair() {
@@ -44,14 +40,18 @@ function toPem(buffer, label) {
 }
 
 describe("encryption and decryption", () => {
+    const scheme = new RsaOaep(aesGcm);
+
     it("encrypts and decrypts a message with the recipient key", async () => {
         const { publicKey, privateKey } = await generateKeyPair();
 
         const message = "This is a dummy message";
-
-        const encrypted = await encryptMessage(message, publicKey);
-
-        const decrypted = await decryptMessage(encrypted, privateKey);
+        const encrypted = await scheme.encryptMessage(message, publicKey, null);
+        const decrypted = await scheme.decryptMessage(
+            encrypted,
+            privateKey,
+            encrypted.encryptedKeys,
+        );
 
         expect(decrypted).toBe(message);
     });
@@ -60,10 +60,12 @@ describe("encryption and decryption", () => {
         const { publicKey, privateKey } = await generateKeyPair();
 
         const message = "";
-
-        const encrypted = await encryptMessage(message, publicKey);
-
-        const decrypted = await decryptMessage(encrypted, privateKey);
+        const encrypted = await scheme.encryptMessage(message, publicKey, null);
+        const decrypted = await scheme.decryptMessage(
+            encrypted,
+            privateKey,
+            encrypted.encryptedKeys,
+        );
 
         expect(decrypted).toBe(message);
     });
@@ -74,13 +76,17 @@ describe("encryption and decryption", () => {
 
         const message = "Message readable by sender";
 
-        const encrypted = await encryptMessage(
+        const encrypted = await scheme.encryptMessage(
             message,
             recipient.publicKey,
             sender.publicKey,
         );
 
-        const decrypted = await decryptMessage(encrypted, sender.privateKey);
+        const decrypted = await scheme.decryptMessage(
+            encrypted,
+            sender.privateKey,
+            encrypted.encryptedKeys,
+        );
 
         expect(decrypted).toBe(message);
     });
@@ -91,28 +97,34 @@ describe("encryption and decryption", () => {
 
         const message = "Message readable by recipient";
 
-        const encrypted = await encryptMessage(
+        const encrypted = await scheme.encryptMessage(
             message,
             recipient.publicKey,
             sender.publicKey,
         );
+        expect(encrypted.encryptedKeys.recipient).toBeTruthy();
+        expect(encrypted.encryptedKeys.sender).toBeTruthy();
 
-        const decrypted = await decryptMessage(encrypted, recipient.privateKey);
+        const decrypted = await scheme.decryptMessage(
+            encrypted,
+            recipient.privateKey,
+            encrypted.encryptedKeys,
+        );
 
         expect(decrypted).toBe(message);
     });
 
     it("throws INVALID_RECIPIENT_PUBLIC_KEY when recipient key is empty", async () => {
-        await expect(encryptMessage("dummy message", "")).rejects.toMatchObject(
-            {
-                code: "INVALID_RECIPIENT_PUBLIC_KEY",
-            },
-        );
+        await expect(
+            scheme.encryptMessage("dummy message", ""),
+        ).rejects.toMatchObject({
+            code: "INVALID_RECIPIENT_PUBLIC_KEY",
+        });
     });
 
     it("throws INVALID_RECIPIENT_PUBLIC_KEY when recipient key is invalid", async () => {
         await expect(
-            encryptMessage("dummy message", "dummy key"),
+            scheme.encryptMessage("dummy message", "dummy key"),
         ).rejects.toMatchObject({
             code: "INVALID_RECIPIENT_PUBLIC_KEY",
         });
@@ -122,7 +134,7 @@ describe("encryption and decryption", () => {
         const recipient = await generateKeyPair();
 
         await expect(
-            encryptMessage(
+            scheme.encryptMessage(
                 "dummy message",
                 recipient.publicKey,
                 "dummy sender key",
@@ -135,9 +147,10 @@ describe("encryption and decryption", () => {
     it("does not create a sender key when none is provided", async () => {
         const recipient = await generateKeyPair();
 
-        const encrypted = await encryptMessage(
+        const encrypted = await scheme.encryptMessage(
             "dummy message",
             recipient.publicKey,
+            null,
         );
 
         expect(encrypted.encryptedKeys.recipient).toBeTypeOf("string");
@@ -149,7 +162,7 @@ describe("encryption and decryption", () => {
         const recipient = await generateKeyPair();
         const sender = await generateKeyPair();
 
-        const encrypted = await encryptMessage(
+        const encrypted = await scheme.encryptMessage(
             "dummy message",
             recipient.publicKey,
             sender.publicKey,
@@ -165,14 +178,18 @@ describe("encryption and decryption", () => {
         const sender = await generateKeyPair();
         const stranger = await generateKeyPair();
 
-        const encrypted = await encryptMessage(
+        const encrypted = await scheme.encryptMessage(
             "secret message",
             recipient.publicKey,
             sender.publicKey,
         );
 
         await expect(
-            decryptMessage(encrypted, stranger.privateKey),
+            scheme.decryptMessage(
+                encrypted,
+                stranger.privateKey,
+                encrypted.encryptedKeys,
+            ),
         ).rejects.toMatchObject({
             code: "DECRYPTION_FAILED",
         });
@@ -243,12 +260,17 @@ describe("encryption and decryption", () => {
         };
 
         // Decrypt using Clavimit
-        const decrypted = await decryptMessage(encryptedMessage, privateKeyPem);
+        const decrypted = await scheme.decryptMessage(
+            encryptedMessage,
+            privateKeyPem,
+            encryptedMessage.encryptedKeys,
+        );
         expect(decrypted).toBe(plaintext);
     });
 });
 
 describe("RSA public key validation", () => {
+    const scheme = new RsaOaep(aesGcm);
     const createMockKey = ({
         modulusLength = 2048,
         publicExponent = [0x01, 0x00, 0x01],
@@ -267,55 +289,55 @@ describe("RSA public key validation", () => {
 
     it("accepts a valid RSA public key", () => {
         const key = createMockKey();
-        expect(() => validateRsaKeyForEncryption(key)).not.toThrow();
+        expect(() => scheme.validatePublicKey(key)).not.toThrow();
     });
 
     it("rejects RSA moduli smaller than 2048 bits", () => {
         const key = createMockKey({ modulusLength: 1024 });
-        expect(() => validateRsaKeyForEncryption(key)).toThrow(ClavimitError);
+        expect(() => scheme.validatePublicKey(key)).toThrow(ClavimitError);
     });
 
     it("rejects public exponents smaller than 65537", () => {
         const key = createMockKey({ publicExponent: [0x03] });
-        expect(() => validateRsaKeyForEncryption(key)).toThrow(ClavimitError);
+        expect(() => scheme.validatePublicKey(key)).toThrow(ClavimitError);
     });
 
     it("rejects even public exponents", () => {
         const key = createMockKey({ publicExponent: [0x01, 0x00, 0x02] });
-        expect(() => validateRsaKeyForEncryption(key)).toThrow(ClavimitError);
+        expect(() => scheme.validatePublicKey(key)).toThrow(ClavimitError);
     });
 
     it("rejects public exponents greater than or equal to 2^256", () => {
         const key = createMockKey({
             publicExponent: [0x01, ...Array(32).fill(0)],
         });
-        expect(() => validateRsaKeyForEncryption(key)).toThrow(ClavimitError);
+        expect(() => scheme.validatePublicKey(key)).toThrow(ClavimitError);
     });
 
     it("rejects keys using an algorithm other than RSA-OAEP", () => {
         const key = createMockKey({ name: "RSA-PSS" });
-        expect(() => validateRsaKeyForEncryption(key)).toThrow(Error);
+        expect(() => scheme.validatePublicKey(key)).toThrow(Error);
     });
 
     it("rejects private keys", () => {
         const key = createMockKey({ type: "private" });
-        expect(() => validateRsaKeyForEncryption(key)).toThrow(Error);
+        expect(() => scheme.validatePublicKey(key)).toThrow(Error);
     });
 
     it("rejects RSA-OAEP keys using a hash other than SHA-256", () => {
         const key = createMockKey({ hash: "SHA-1" });
-        expect(() => validateRsaKeyForEncryption(key)).toThrow(Error);
+        expect(() => scheme.validatePublicKey(key)).toThrow(Error);
     });
 
     it("accepts a 2048-bit RSA modulus", () => {
         const key = createMockKey({ modulusLength: 2048 });
 
-        expect(() => validateRsaKeyForEncryption(key)).not.toThrow();
+        expect(() => scheme.validatePublicKey(key)).not.toThrow();
     });
 
     it("rejects a 2047-bit RSA modulus", () => {
         const key = createMockKey({ modulusLength: 2047 });
 
-        expect(() => validateRsaKeyForEncryption(key)).toThrow(ClavimitError);
+        expect(() => scheme.validatePublicKey(key)).toThrow(ClavimitError);
     });
 });
