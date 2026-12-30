@@ -19,19 +19,6 @@
     --input-background: var(--surface);
     --input-text: var(--text);
     --input-border: var(--border);
-
-    --success: #15803d;
-    --success-background: #f0fdf4;
-    --success-border: #bbf7d0;
-
-    --warning: #92400e;
-    --warning-background: #fffbeb;
-    --warning-border: #fde68a;
-
-    --danger: #c62828;
-    --error: var(--danger);
-    --error-background: #fef2f2;
-    --error-border: #fecaca;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -46,7 +33,7 @@
 
         --accent: #fb923c;
         --accent-hover: #fdba74;
-
+        
         --danger: #ff6b6b;
         --error: #ff6b6b;
 
@@ -54,19 +41,6 @@
         --input-background: var(--surface);
         --input-text: var(--text);
         --input-border: var(--border);
-
-        --success: #86efac;
-        --success-background: #052e16;
-        --success-border: #166534;
-
-        --warning: #fde68a;
-        --warning-background: #422006;
-        --warning-border: #854d0e;
-
-        --danger: #ff6b6b;
-        --error: var(--danger);
-        --error-background: #450a0a;
-        --error-border: #991b1b;
     }
 }
 
@@ -184,7 +158,6 @@ input:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
 }
-
 .card-header:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
@@ -204,7 +177,6 @@ input:focus-visible {
     color: var(--accent);
     /*color: var(--text);*/
 }
-
 .decrypted-output {
     position: relative;
 }
@@ -235,176 +207,4 @@ input:focus-visible {
 
 .mit {
     color: var(--accent);
-}
-
-.public-key-fingerprint {
-    color: var(--text-secondary);
-    overflow-wrap: anywhere;
-}
-
-.verification-status {
-    margin: 12px 0;
-}
-
-.verification-item {
-    margin: 6px 0;
-    padding: 8px 10px;
-
-    border: 1px solid var(--border);
-    border-radius: 6px;
-
-    font-size: 13px;
-    line-height: 1.4;
-}
-
-.verification-item.success {
-    color: var(--success);
-    background: var(--success-background);
-    border-color: var(--success-border);
-}
-
-.verification-item.warning {
-    color: var(--warning);
-    background: var(--warning-background);
-    border-color: var(--warning-border);
-}
-
-.verification-item.error {
-    color: var(--error);
-    background: var(--error-background);
-    border-color: var(--error-border);
-}
-
-.optional-badge {
-    margin-left: 6px;
-    padding: 2px 5px;
-
-    border-radius: 4px;
-
-    color: var(--text-secondary);
-    background: var(--background);
-
-    font-size: 11px;
-    font-weight: 500;
-}
-
-.field-description {
-    display: block;
-    margin-top: 4px;
-
-    color: var(--text-secondary);
-    font-size: 12px;
-}
-
-.optional-badge {
-    position: relative;
-    display: inline-block;
-
-    margin-left: 6px;
-    padding: 2px 5px;
-
-    border-radius: 4px;
-
-    color: var(--text-secondary);
-    background: var(--background);
-
-    font-size: 11px;
-    font-weight: 500;
-
-    cursor: help;
-}
-
-.optional-tooltip {
-    position: absolute;
-    top: calc(100% + 6px);
-    right: 0;
-    z-index: 10;
-
-    width: 200px;
-    padding: 8px 10px;
-
-    border: 1px solid var(--border);
-    border-radius: 6px;
-
-    background: var(--surface);
-    color: var(--text);
-
-    font-size: 12px;
-    font-weight: 400;
-    line-height: 1.4;
-
-    visibility: hidden;
-    opacity: 0;
-
-    transition: opacity 0.15s ease;
-}
-
-.optional-badge:hover .optional-tooltip,
-.optional-badge:focus .optional-tooltip {
-    visibility: visible;
-    opacity: 1;
-}
-
-.key-file-input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-}
-
-.key-file-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-
-    margin-top: 6px;
-    padding: 8px 12px;
-
-    border: 1px solid var(--border);
-    border-radius: 6px;
-
-    background: var(--surface);
-    color: var(--text);
-
-    font-size: 13px;
-    font-weight: 500;
-
-    cursor: pointer;
-
-    transition:
-        background 0.15s ease,
-        border-color 0.15s ease;
-}
-
-.key-file-button:hover {
-    background: var(--background);
-    border-color: var(--accent);
-}
-
-.key-file-input:focus-visible + .key-file-button {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-}
-
-.upload-icon {
-    width: 16px;
-    height: 16px;
-
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.svg-definitions {
-    position: absolute;
-    width: 0;
-    height: 0;
-    overflow: hidden;
 }

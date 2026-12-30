@@ -5,7 +5,7 @@
 
 Clavimit is a browser extension for encrypting and decrypting Gmail messages using client-side cryptography.
 
-It uses hybrid encryption with **AES-256-GCM** and **RSA-OAEP with SHA-256** and supports digital signatures using RSA-PSS with SHA-256. Encryption and decryption are performed the browser extension using the Web Crypto API.
+It uses hybrid encryption with **AES-256-GCM** and **RSA-OAEP with SHA-256**. Encryption and decryption are performed locally in the browser using the Web Crypto API.
 
 Clavimit does not require an account or a Clavimit server.
 
@@ -29,10 +29,6 @@ Clavimit does not require an account or a Clavimit server.
 ## Features
 * 🔐 Encrypt Gmail messages
 * 🔓 Decrypt Clavimit messages directly from Gmail
-* 🖊️ Sign messages using RSA-PSS digital signatures
-* ✅ Optionally verify message signatures and public key fingerprints
-* 🛡️ Verify whether a signed message was originally intended for the recipient
-* 📦 Support for multiple message formats with backward compatibility
 * ✍️ Secure compose mode keeps plaintext out of Gmail's compose field
 * 👤 Optional sender-side decryption for messages in Sent
 * 🔑 Use your own RSA keys or generate a key pair locally
@@ -75,38 +71,6 @@ Read `CONTRIBUTING.md` for development setup, testing, contribution guidelines, 
 
 If you're unsure whether an issue is suitable for you, leave a comment on it. I'm happy to point you toward the relevant parts of the codebase.
 
-
-## Message formats
-
-Clavimit supports multiple email message formats to allow the introduction of new cryptographic features while maintaining backward compatibility.
-
-| Feature | V1 | V2 |
-|---|---|---|
-| Hybrid encryption | ✅ | ✅ |
-| Sender-side decryption | ✅ | ✅ |
-| Digital signatures | ❌ | ✅ |
-| Signature verification | ❌ | ✅ |
-| Signed public key fingerprints | ❌ | ✅ |
-| Recipient verification | ❌ | ✅ |
-
-### Version 1 (V1)
-
-The original Clavimit message format provides message confidentiality and authenticated encryption using AES-256-GCM and RSA-OAEP with SHA-256.
-
-It does not provide digital signatures or sender authentication.
-
-### Version 2 (V2)
-
-Version 2 add digital signatures on the original encryption mechanism using RSA-PSS and signed public key fingerprints.
-
-Sign-then-encrypt methdology is used. This allows recipients to verify the integrity and authenticity of the signed content and determine whether the message was originally intended for their encryption key.
-
-Signing is mandatory when encrypting using V2, while signature verification is optional during decryption.
-
-Clavimit automatically detects the message format when decrypting an encrypted email.
-
-Messages encrypted using V1 remain supported.
-
 ## How it works
 
 ### Encrypting
@@ -114,32 +78,27 @@ When encrypting a message:
 
 1. Open Clavimit.
 2. Open the encryption section.
-3. Select the message format.
-4. Provide the recipient's RSA public key by:
+3. Provide the recipient's RSA public key by:
    * pasting the key, or
    * selecting a public-key file.
-5. If V2 is selected, provide your RSA signing private key.
-6. Choose a compose mode:
+4. Choose a compose mode:
    * **Gmail compose** - encrypt the message currently written in Gmail.
    * **Secure compose** - write the plaintext message directly inside Clavimit. Clavimit opens a Gmail compose window automatically and inserts only the encrypted message. 
-7. Optionally enable **Keep a decryptable copy for the sender** and provide the sender's RSA public key.
-8. Click **Encrypt**.
+5. Optionally enable **Keep a decryptable copy for the sender** and provide the sender's RSA public key.
+6. Click **Encrypt**.
 
-When using V2, Clavimit constructs a payload containing the plaintext message and the relevant public key fingerprints. The payload is signed using the sender's signing private key before encryption.
-
-For both message formats, Clavimit generates a new AES-256 key for each message and encrypts the payload using AES-GCM.
+Clavimit generates a new AES-256 key for each message and encrypts the email content using AES-GCM.
 
 The AES key is encrypted using the recipient's RSA public key with RSA-OAEP. If **Keep a decryptable copy for the sender** is enabled, the same AES key is also encrypted using the sender's RSA public key. Encrypting the AES key separately for the recipient and sender allows either party to decrypt the same encrypted message using their own RSA private key.
 
 The encrypted email contains the information required for the recipient to decrypt it, including:
 
-* the encrypted AES key for the recipient
+* the encrypted AES key
 * the encrypted AES key for the sender, when enabled
 * the initialization vector (IV)
 * the encrypted message
 * the algorithm identifiers
 * the Clavimit message-format version
-* for V2, the signature and the signed public key fingerprints are contained within the encrypted payload.
 
 Encrypted messages are wrapped in a Clavimit message block:
 
@@ -153,41 +112,23 @@ Encrypted messages are wrapped in a Clavimit message block:
 To decrypt a Clavimit message:
 
 1. Open the encrypted email in Gmail.
-2. Open Clavimit and expand the decryption section.
+2. Open Clavimit.
 3. Provide your RSA private key by:
+
    * pasting the key, or
    * selecting a private-key file.
-4. If a V2 message is detected:
-   * Enable Verify message authenticity to verify the message signature and public key fingerprints.
-   * Provide the sender's RSA signing public key.
-   * Alternatively, disable verification to decrypt the message without verifying its authenticity.
 4. Click **Decrypt**.
 
 Clavimit attempts to decrypt the message AES key using the provided RSA private key. If the message contains both recipient and sender encrypted-key copies, Clavimit automatically uses the one that can be decrypted with the supplied private key.
 
 The recovered AES key is then used to decrypt the email content.
+
 The resulting plaintext is displayed by the extension.
 
-When signature verification is enabled, Clavimit also:
-* verifies the digital signature using the provided signing public key
-* verifies that the fingerprint of the provided signing public key matches the fingerprint included in the signed payload
-* verifies whether the message was originally intended for the supplied encryption private key or an authorized sender-side copy
-
-#### Verification results
-
-Clavimit displays colour-coded verification notifications:
-* The verification check was successful.
-* The verification check was not performed or could not be completed.
-* The verification check failed.
-
-A successfully decrypted message is not necessarily a successfully verified message.
-
-Users should independently verify the authenticity of the sender's signing public key before trusting the verification results.
+The **Keep a decryptable copy for the sender** feature allows the senders to decrypt their own messages from Gmail's Sent section.
 
 ### RSA key generation
 Clavimit can optionally generate an RSA key pair for you. This is not required; you can also use your existing compatible RSA keys.
-
-Private keys must be stored securely by the user. Clavimit does not permanently store private keys and cannot recover lost keys.
 
 ## Cryptography
 
@@ -195,8 +136,6 @@ Clavimit currently uses:
 
 * **AES-256-GCM** for message encryption
 * **RSA-OAEP with SHA-256** for encrypting the AES key
-* **RSA-PSS** with SHA-256 for digital signatures in V2
-* **SHA-256** for public key fingerprints
 * a newly generated AES key for every encrypted message
 * a new random initialization vector for every encryption operation
 * the browser's native **Web Crypto API**
@@ -215,29 +154,11 @@ The following requirements are enforced:
 
 Public keys that do not satisfy these requirements are rejected for encryption.
 
+#### Backward compatibility
+
 **Note on Backward compatibility**. Previous versions of Clavimit did not enforce these requirements. Consequently, some messages may have been encrypted using RSA keys that no longer satisfy the current security policy.
 Clavimit continues to support decryption using legacy RSA private keys.
 This allows users to access previously encrypted messages without permitting the creation of new messages using weak RSA public keys.
-
-### Public key fingerprints
-
-Clavimit displays the SHA-256 fingerprint of imported RSA public keys to facilitate manual verification.
-
-The fingerprint is computed over the binary representation of the public key, rather than its PEM text representation. Consequently, differences in PEM formatting, such as whitespace or line breaks, do not affect the fingerprint.
-
-Users can independently reproduce the fingerprint using OpenSSL:
-```bash
-openssl pkey -pubin -in public.pem -outform DER | openssl dgst -sha256
-```
-
-In V2, public key fingerprints are also included in the signed payload:
-* the sender's signing public key fingerprint
-* the recipient's encryption public key fingerprint
-* the sender's encryption public key fingerprint, when sender-side decryption is enabled
-
-After successful signature verification, Clavimit checks these fingerprints against the relevant cryptographic keys.
-
-This mechanism allows Clavimit to detect when a signed message has been re-encrypted for an unintended recipient without modifying the original signed payload. However, **Clavimit does not verify key ownership or authenticity.** Users are responsible for comparing fingerprints through a separate, trusted communication channel. Automatic key verification is not currently supported.
 
 ## Key ownership
 
@@ -262,7 +183,7 @@ Key ownership and key distribution remain under the user's control.
 
 ## Privacy
 
-Encryption, decryption, digital signature generation, signature verification, and public key fingerprint computation are performed locally in the browser.
+Encryption and decryption are performed locally in the browser.
 
 Clavimit does not require a backend service for message encryption or decryption.
 
@@ -288,7 +209,9 @@ It should not currently be relied upon for highly sensitive or production-critic
 
 Clavimit also does not currently provide:
 
-* independent public-key identity verification
+* public-key identity verification
+* digital signatures
+* sender authentication
 * automatic public-key discovery
 * protection against a malicious or compromised browser
 * protection against a compromised device
@@ -296,21 +219,22 @@ Clavimit also does not currently provide:
 
 Users should independently verify that a public key really belongs to the intended recipient before using it.
 
-### Signature verification limitations
+## Current status
 
-V1 messages do not provide digital signatures or sender authentication.
+Clavimit is under active development.
 
-V2 messages support digital signatures and recipient verification. However, the authenticity of a message depends on the authenticity of the signing public key provided by the user.
+The current implementation supports:
 
-A valid signature does not independently establish the identity of the sender.
-
-Recipient verification can detect certain forms of message forwarding but cannot prevent an authorized recipient from sharing decrypted content with another party.
-
-Users should independently verify that:
-* an encryption public key belongs to the intended recipient
-* a signing public key belongs to the expected sender
-
-Successful decryption alone does not establish message authenticity.
+* Gmail message encryption
+* Gmail message decryption
+* Gmail and secure compose modes
+* Optional sender-side decryption by encrypting the AES key for both recipient and sender
+* RSA public keys provided as pasted text or files
+* RSA private keys provided as pasted text or files
+* AES-256-GCM message encryption
+* RSA-OAEP key encryption
+* Clavimit-formatted encrypted email messages
+* local browser-based cryptographic operations
 
 ## Project scope
 
@@ -333,12 +257,13 @@ The next planned improvements focus on extending the current email workflow and 
 ### Potential future features
 
 Longer-term features that may be explored include:
-* support for additional cryptographic algorithms
-* support for post-quantum asymmetric cryptography
-* improved public key exchange and discovery
-* improvements to the user experience and key management workflows
 
-Clavimit aims to improve usability without taking ownership of users' private keys or requiring users to rely on Clavimit for cryptographic operations.
+* public-key fingerprint display
+* digital signatures
+* signature verification using user-provided public keys
+* support for additional cryptographic algorithms
+
+Clavimit will continue to leave key ownership, distribution, and identity verification to the user rather than acting as a key-management or identity service.
 
 ## Contributing
 

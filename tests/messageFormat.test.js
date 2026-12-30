@@ -1,17 +1,23 @@
 import { describe, it, expect } from "vitest";
+
 import {
     parseMessage,
     deserializeMessage,
-} from "#src/scripts/messageFormats/index.js";
+    validateMessage,
+} from "#src/scripts/messageFormat.js";
 
-import { V1Format } from "#src/scripts/messageFormats/V1Format.js";
-
-import { MESSAGE_BEGIN, MESSAGE_END } from "#src/scripts/config.js";
+import {
+    MESSAGE_BEGIN,
+    MESSAGE_END,
+    PAYLOAD_VERSION,
+    ALGORITHM,
+    KEY_ALGORITHM,
+} from "#src/scripts/config.js";
 
 const validMessage = {
-    version: 1,
-    algorithm: "AES-256-GCM",
-    keyAlgorithm: "RSA-OAEP-SHA256",
+    version: PAYLOAD_VERSION,
+    algorithm: ALGORITHM,
+    keyAlgorithm: KEY_ALGORITHM,
 
     encryptedKeys: {
         recipient: "dummyRecipientEncryptedKey",
@@ -21,8 +27,6 @@ const validMessage = {
     iv: "dummyIv",
     ciphertext: "dummyCiphertext",
 };
-
-const formatter = new V1Format();
 
 describe("deserialize", () => {
     it("throws INVALID_MESSAGE for invalid JSON", () => {
@@ -37,7 +41,7 @@ describe("deserialize", () => {
 
     it("throws INVALID_MESSAGE when the message format is invalid", () => {
         const invalidMessage = JSON.stringify({
-            version: 1,
+            version: PAYLOAD_VERSION,
         });
 
         expect(() => {
@@ -47,16 +51,16 @@ describe("deserialize", () => {
         );
     });
 
-    it("deserializes a valid message", async () => {
-        const result = await deserializeMessage(JSON.stringify(validMessage));
+    it("deserializes a valid message", () => {
+        const result = deserializeMessage(JSON.stringify(validMessage));
 
-        expect(result.message).toEqual(validMessage);
+        expect(result).toEqual(validMessage);
     });
 });
 
 describe("validateMessage", () => {
     it("accepts a valid message without a sender copy", () => {
-        expect(formatter.validateMessage(validMessage)).toBe(true);
+        expect(validateMessage(validMessage)).toBe(true);
     });
 
     it("accepts a valid message with a sender copy", () => {
@@ -69,11 +73,11 @@ describe("validateMessage", () => {
             },
         };
 
-        expect(formatter.validateMessage(message)).toBe(true);
+        expect(validateMessage(message)).toBe(true);
     });
 
     it("rejects null", () => {
-        expect(formatter.validateMessage(null)).toBe(false);
+        expect(validateMessage(null)).toBe(false);
     });
 
     it("rejects a message with missing encryptedKeys", () => {
@@ -83,7 +87,7 @@ describe("validateMessage", () => {
 
         delete message.encryptedKeys;
 
-        expect(formatter.validateMessage(message)).toBe(false);
+        expect(validateMessage(message)).toBe(false);
     });
 
     it("rejects a message with missing recipient encrypted key", () => {
@@ -95,7 +99,7 @@ describe("validateMessage", () => {
             },
         };
 
-        expect(formatter.validateMessage(message)).toBe(false);
+        expect(validateMessage(message)).toBe(false);
     });
 
     it("rejects an invalid sender encrypted key", () => {
@@ -108,7 +112,7 @@ describe("validateMessage", () => {
             },
         };
 
-        expect(formatter.validateMessage(message)).toBe(false);
+        expect(validateMessage(message)).toBe(false);
     });
 
     it("rejects a message with a missing ciphertext", () => {
@@ -118,7 +122,7 @@ describe("validateMessage", () => {
 
         delete message.ciphertext;
 
-        expect(formatter.validateMessage(message)).toBe(false);
+        expect(validateMessage(message)).toBe(false);
     });
 
     it("rejects a message with an invalid version", () => {
@@ -127,7 +131,7 @@ describe("validateMessage", () => {
             version: 999,
         };
 
-        expect(formatter.validateMessage(message)).toBe(false);
+        expect(validateMessage(message)).toBe(false);
     });
 
     it("rejects a message with an invalid algorithm", () => {
@@ -136,7 +140,7 @@ describe("validateMessage", () => {
             algorithm: "AES-128-CBC",
         };
 
-        expect(formatter.validateMessage(message)).toBe(false);
+        expect(validateMessage(message)).toBe(false);
     });
 
     it("rejects a message with an invalid key algorithm", () => {
@@ -145,7 +149,7 @@ describe("validateMessage", () => {
             keyAlgorithm: "RSA-PKCS1",
         };
 
-        expect(formatter.validateMessage(message)).toBe(false);
+        expect(validateMessage(message)).toBe(false);
     });
 });
 
@@ -195,7 +199,7 @@ ${MESSAGE_END}
 
         const result = parseMessage(text);
 
-        expect(result.message).toEqual(validMessage);
+        expect(result).toEqual(validMessage);
     });
 
     it("parses a Clavimit message surrounded by other text", () => {
@@ -211,7 +215,7 @@ Dummy wrapper end
 
         const result = parseMessage(text);
 
-        expect(result.message).toEqual(validMessage);
+        expect(result).toEqual(validMessage);
     });
 
     it("throws INVALID_MESSAGE when enclosed JSON is invalid", () => {
@@ -256,6 +260,6 @@ ${JSON.stringify(message)}
 ${MESSAGE_END}
 `;
 
-        expect(parseMessage(text).message).toEqual(message);
+        expect(parseMessage(text)).toEqual(message);
     });
 });
