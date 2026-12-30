@@ -1,6 +1,6 @@
 # Clavimit Privacy Policy
 
-**Last updated: August 31, 2026**
+**Last updated: December 31, 2026**
 
 Clavimit is a browser extension for encrypting and decrypting Gmail messages locally in the user's browser.
 
@@ -11,8 +11,8 @@ Clavimit is designed so that email content and cryptographic keys used by the ex
 To provide its encryption and decryption functionality, Clavimit may access the following information when the user explicitly uses the extension:
 
 * Gmail message content selected for encryption or decryption
-* RSA public keys supplied by the user
-* RSA private keys supplied by the user
+* RSA public keys supplied by the user for encryption or signature verification
+* RSA private keys supplied by the user for decryption or digital signature generation
 * key files explicitly selected by the user
 * the Gmail compose window or opened message required to perform the requested operation
 
@@ -49,13 +49,17 @@ For encryption, Clavimit supports two compose modes:
 * **Gmail compose** - the plaintext message is read from the Gmail compose window, encrypted locally, and replaced with the resulting encrypted Clavimit message.
 * **Secure compose** - the plaintext message is written inside Clavimit and encrypted locally before being inserted into Gmail. If necessary, Clavimit opens a Gmail compose window and inserts only the encrypted message.
 
+For message formats supporting digital signatures, Clavimit signs the message locally before encryption. Digital signatures and associated public key fingerprints are included within the encrypted message payload.
+
 For decryption, the encrypted message is read from Gmail and decrypted locally using the private key supplied by the user.
+
+When signature verification is enabled, Clavimit uses the supplied signing public key to verify the digital signature and associated public key fingerprints. These operations are performed locally.
 
 Clavimit does not intentionally transmit email content to the developer or to a Clavimit-operated server.
 
 ## Local processing
 
-Encryption and decryption are performed locally using cryptographic functionality provided by the browser.
+All cryptographic operations, including encryption, decryption, key generation, digital signature generation, signature verification, and public key fingerprint computation, are performed locally using cryptographic functionality provided by the browser.
 
 Clavimit does not require a Clavimit account or backend service to encrypt or decrypt messages.
 
@@ -84,9 +88,12 @@ Clavimit does not share email content or cryptographic keys with advertisers, da
 
 Clavimit does not make users' email content or cryptographic keys available for human review by the developer.
 
-## Chrome permissions
+## Browser permissions
+Clavimit uses browser extension permissions only to provide its disclosed Gmail-related functionality.
 
-Clavimit uses Chrome extension permissions only to provide its Gmail encryption and decryption functionality.
+Clavimit is officially available for Google Chrome and Mozilla Firefox. It may also be used in other browsers compatible with Chrome extensions.
+
+The extension is available for Google Chrome and Mozilla Firefox. The permissions requested may differ depending on the browser and its extension APIs.
 
 ### Gmail access
 
@@ -100,9 +107,8 @@ This permission allows Clavimit to interact with the currently active browser ta
 
 This permission allows Clavimit to execute the code required to read from and write to the Gmail interface.
 
-### `sidePanel`
-
-This permission is used to display the Clavimit user interface in Chrome's side panel.
+### `sidePanel (Google Chrome and compatible)`
+This permission is used to display the Clavimit user interface in Google Chrome and compatible browsers supporting the side panel API. In Mozilla Firefox, Clavimit uses the browser's native sidebar functionality.
 
 Clavimit does not use these permissions for advertising, tracking, or monitoring unrelated browsing activity.
 
@@ -118,7 +124,7 @@ Clavimit does not control Gmail's storage or processing of email data. Google's 
 
 ## Limited Use
 
-Clavimit uses information obtained through Chrome and Gmail access only to provide or improve its disclosed user-facing purpose: encrypting and decrypting Gmail messages.
+Clavimit uses information obtained through browser permissions and Gmail access only to provide or improve its disclosed user-facing purpose: encrypting and decrypting Gmail messages.
 
 Clavimit does not use or transfer user data for personalized advertising, retargeting, user profiling, creditworthiness, or purposes unrelated to the extension's functionality.
 
@@ -130,7 +136,9 @@ Clavimit's use of data obtained through Chrome extension permissions is intended
 
 Clavimit does not currently use a developer-operated backend service for encryption or decryption.
 
-The extension operates within Gmail and Chrome. Use of those services remains subject to the respective privacy policies and terms of Google and Chrome.
+The extension operates within Gmail and supported web browsers, including Google Chrome and Mozilla Firefox.
+
+The use of Gmail and the supported browsers remains subject to their respective terms and privacy policies.
 
 ## Changes to this policy
 
