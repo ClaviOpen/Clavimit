@@ -1,7 +1,7 @@
 {
   "name": "clavimit",
   "version": "0.2.0",
-  "description": "Encrypt and decrypt Gmail messages locally using AES-256-GCM and RSA-OAEP.",
+  "description": "Encrypt, decrypt, sign, and verify Gmail messages using AES-256-GCM, RSA-OAEP, and RSA-PSS.",
   "license": "GPL-3.0-only",
   "scripts": {
     "test": "vitest run",
