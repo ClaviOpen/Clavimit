@@ -13,13 +13,13 @@ Clavimit does not require an account or a Clavimit server.
 
 <p align="center">
   <img src="images/clavimitInit.png" alt="Clavimit initial view" width="23%" />
-  <img src="images/ClavimitEncrpt.png" alt="Clavimit encryption view" width="23%" />
-  <img src="images/ClavimitDecrypt.png" alt="Clavimit decryption view" width="23%" />
-  <img src="images/ClavimitKeyGeneration.png" alt="Clavimit key generation view" width="23%" />
+  <img src="images/encryptV1.png" alt="Clavimit encryption view" width="23%" />
+  <img src="images/emaildecryptionV2.png" alt="Clavimit decryption view" width="23%" />
+  <img src="images/keyGeneration.png" alt="Clavimit key generation view" width="23%" />
 </p>
 
 <p align="center">
-   <img src="images/encryptingEmail.png" alt="Clavimit encrypting email view" width="100%">
+   <img src="images/encryptionV2.png" alt="Clavimit encrypting email view" width="100%">
 </p>
 
 
