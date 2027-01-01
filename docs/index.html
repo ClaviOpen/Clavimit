@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description"
+        content="Clavimit is an open-source browser extension that encrypts message content before it reaches Gmail and supports digital signatures.">
+    <title>Clavimit — Encrypt your emails before they reach Gmail</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+        <div class="wrap">
+            <nav aria-label="Main navigation"><a class="brand" href="#main"><svg class="mark" viewBox="0 0 32 32"
+                        fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                        <rect x="6" y="14" width="20" height="15" rx="4" />
+                        <path d="M10 14V9a6 6 0 0 1 12 0v5M16 20v4" />
+                    </svg>Clavimit</a>
+                <div class="navlinks"><a href="#features">Features</a><a href="#guide">User guide</a><a
+                        href="#security">Security</a><a href="#faq">FAQ</a><a
+                        href="https://github.com/ClaviOpen/Clavimit">GitHub ↗</a></div>
+            </nav>
+        </div>
+    </header>
+    <main id="main" class="wrap">
+        <div class="hero">
+            <div>
+                <div class="eyebrow">Open source · Chrome &amp; Firefox</div>
+                <h1>Encrypt your emails before they reach Gmail.</h1>
+                <p class="lead">With Clavimit, you can write and encrypt messages before they enter Gmail. Keep your
+                    message content private, retain control of your cryptographic keys and verify digital signatures.
+                </p>
+                <div class="actions"><a class="button primary"
+                        href="https://chromewebstore.google.com/detail/clavimit/iicgeaiojengjpccnjcchkkokiagkihd">Get
+                        for Chrome</a><a class="button"
+                        href="https://addons.mozilla.org/en-US/firefox/addon/clavimit/">Get for Firefox</a></div>
+                <p class="small">No Clavimit account required. Free and open source under GPL-3.0.</p>
+            </div>
+            <div class="panel diagram" aria-label="Illustration of secure compose">
+                <div class="eyebrow">Secure compose</div>
+                <div class="stage"><strong>Your message</strong>
+                    <p style="margin:4px 0 0">Hello! This is a private message.</p>
+                </div>
+                <div class="arrow">↓ Encrypt before sharing with Gmail</div>
+                <div class="stage"><strong>Encrypted
+                        message</strong><code>-----BEGIN CLAVIMIT MAIL-----<br>… encrypted payload …<br>-----END CLAVIMIT MAIL-----</code>
+                </div>
+                <div class="arrow">↓ Insert into Gmail</div>
+                <p class="small" style="margin:0">Only the encrypted content is inserted when using Secure compose.
+                    Illustration, not an actual encrypted message.</p>
+            </div>
+        </div>
+        <section id="features">
+            <div class="eyebrow">Features</div>
+            <h2>Privacy without a separate mail service</h2>
+            <div class="grid">
+                <article class="tile">
+                    <h3>Encrypted before reaching Gmail</h3>
+                    <p>With Secure compose, your message is encrypted before it is inserted into Gmail. Gmail receives
+                        the encrypted message rather than the original readable text.</p>
+                </article>
+                <article class="tile">
+                    <h3>Secure compose</h3>
+                    <p>Write inside Clavimit to avoid entering your unencrypted message into Gmail's editor.</p>
+                </article>
+                <article class="tile">
+                    <h3>Digital signatures</h3>
+                    <p>Sign V2 messages and verify signatures using a trusted signing public key.</p>
+                </article>
+                <article class="tile">
+                    <h3>Your keys</h3>
+                    <p>Create RSA key pairs locally or import compatible keys you already own.</p>
+                </article>
+                <article class="tile">
+                    <h3>Read your sent messages</h3>
+                    <p>Optionally encrypt a copy of the message key for yourself.</p>
+                </article>
+                <article class="tile">
+                    <h3>Open development</h3>
+                    <p>Inspect the source code, report issues and contribute on GitHub.</p>
+                </article>
+            </div>
+        </section>
+        <section id="guide">
+            <div class="eyebrow">User guide</div>
+            <h2>Getting started</h2>
+            <div class="grid">
+                <article class="tile"><span class="num">1</span>
+                    <h3>Install</h3>
+                    <p>Install Clavimit from your browser's extension store. Open Gmail and launch Clavimit from the
+                        browser toolbar.</p>
+                </article>
+                <article class="tile"><span class="num">2</span>
+                    <h3>Prepare keys</h3>
+                    <p>Generate or import compatible RSA keys. Exchange public keys with your contacts and confirm their
+                        fingerprints over a trusted channel.</p>
+                </article>
+                <article class="tile"><span class="num">3</span>
+                    <h3>Exchange messages</h3>
+                    <p>Encrypt with the recipient's public key. Decrypt incoming messages with your corresponding
+                        private key.</p>
+                </article>
+            </div>
+            <div class="grid two" style="margin-top:16px">
+                <article class="tile">
+                    <h3>Send an encrypted email</h3>
+                    <ol>
+                        <li>Open the encryption section and choose V1 or V2.</li>
+                        <li>Paste or select the recipient's encryption public key.</li>
+                        <li>For V2, provide your signing private key.</li>
+                        <li>Choose Secure compose and write your message.</li>
+                        <li>Optionally provide your own encryption public key for a readable sent copy.</li>
+                        <li>Encrypt, confirm the Gmail recipient and send.</li>
+                    </ol>
+                </article>
+                <article class="tile">
+                    <h3>Read an encrypted email</h3>
+                    <ol>
+                        <li>Open the Clavimit-encrypted email in Gmail.</li>
+                        <li>Open the extension's decryption section.</li>
+                        <li>Supply the corresponding encryption private key.</li>
+                        <li>For V2, enable authenticity verification and supply the sender's trusted signing public key.
+                        </li>
+                        <li>Decrypt and inspect the verification result before trusting the message.</li>
+                    </ol>
+                </article>
+            </div>
+            <p style="margin-top:18px">For more information, see the <a
+                    href="https://github.com/ClaviOpen/Clavimit#readme">complete project documentation</a>.</p>
+        </section>
+        <section id="cryptography">
+            <div class="eyebrow">Technical overview</div>
+            <h2>How the cryptography works</h2>
+            <p class="lead">Clavimit combines symmetric encryption for the message with asymmetric encryption for its
+                message key.</p>
+            <div class="grid">
+                <article class="tile">
+                    <h3>AES-256-GCM</h3>
+                    <p>Protects the message using a fresh symmetric key and initialization vector.</p>
+                </article>
+                <article class="tile">
+                    <h3>RSA-OAEP / SHA-256</h3>
+                    <p>Protects the symmetric key for the recipient and optionally the sender.</p>
+                </article>
+                <article class="tile">
+                    <h3>RSA-PSS / SHA-256</h3>
+                    <p>In V2, signs the payload before encryption. Verification requires the sender's signing public
+                        key.</p>
+                </article>
+            </div>
+            <p style="margin-top:18px">Clavimit uses the native Web Crypto API and SHA-256 key fingerprints.</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Message capability</th>
+                        <th scope="col">V1</th>
+                        <th scope="col">V2</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Hybrid encryption</td>
+                        <td>Yes</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>Optional sender-side decryption</td>
+                        <td>Yes</td>
+                        <td>Yes</td>
+                    </tr>
+                    <tr>
+                        <td>Digital signatures and recipient checks</td>
+                        <td>No</td>
+                        <td>Yes</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+        <section id="security">
+            <div class="eyebrow">Security &amp; privacy</div>
+            <h2>Understand the boundaries</h2>
+            <div class="notice"><strong>Experimental software</strong>
+                <p>Clavimit has not undergone an independent security audit. Do not rely on it for highly sensitive or
+                    production-critical communications.</p>
+            </div>
+            <div class="grid two">
+                <article class="tile">
+                    <h3>What to know</h3>
+                    <ul>
+                        <li>Message encryption does not conceal email metadata, such as recipients or subject lines.
+                        </li>
+                        <li>Gmail compose may save readable drafts before encryption. Prefer Secure compose.</li>
+                        <li>Clavimit cannot protect against a compromised browser or device.</li>
+                    </ul>
+                </article>
+                <article class="tile">
+                    <h3>Your responsibilities</h3>
+                    <ul>
+                        <li>Keep private keys secret and maintain secure backups. Lost keys cannot be recovered by
+                            Clavimit.</li>
+                        <li>Verify public key ownership independently.</li>
+                        <li>Decryption alone does not establish sender authenticity. A valid signature proves possession
+                            of the signing key, not independently verified identity.</li>
+                    </ul>
+                </article>
+            </div>
+            <p style="margin-top:18px">Read the <a
+                    href="https://github.com/ClaviOpen/Clavimit/blob/main/PRIVACY.md">privacy policy</a> and <a
+                    href="https://github.com/ClaviOpen/Clavimit#security-limitations">security limitations</a> for
+                further details.</p>
+        </section>
+        <section id="faq">
+            <div class="eyebrow">Frequently asked questions</div>
+            <h2>Common questions</h2>
+            <details>
+                <summary>Do I need an account?</summary>
+                <p>No separate Clavimit account is required. You use your existing Gmail account.</p>
+            </details>
+            <details>
+                <summary>Does Clavimit store my private keys?</summary>
+                <p>The extension does not permanently retain private keys. You are responsible for storing and backing
+                    them up securely.</p>
+            </details>
+            <details>
+                <summary>Can I encrypt attachments?</summary>
+                <p>Attachment encryption is not currently supported. It is a planned improvement.</p>
+            </details>
+            <details>
+                <summary>Can I read older Clavimit messages?</summary>
+                <p>Both V1 and V2 messages are supported, provided you have the appropriate private key.</p>
+            </details>
+            <details>
+                <summary>Does a valid signature prove who sent a message?</summary>
+                <p>Not by itself. You must establish that the signing public key belongs to the expected sender.</p>
+            </details>
+        </section>
+        <section id="community">
+            <div class="eyebrow">Open source</div>
+            <h2>Help shape Clavimit</h2>
+            <p class="lead">Clavimit is a ClaviOpen project. Contributions to documentation, usability, testing and
+                security are welcome.</p>
+            <div class="actions"><a class="button primary" href="https://github.com/ClaviOpen/Clavimit">View source
+                    code</a><a class="button" href="https://github.com/ClaviOpen/Clavimit/issues">Report an issue</a><a
+                    class="button" href="https://github.com/ClaviOpen/Clavimit/releases">Releases</a></div>
+        </section>
+    </main>
+    <footer>
+        <div class="wrap foot"><span>Clavimit · A <a href="https://github.com/ClaviOpen">ClaviOpen</a>
+                project</span><span><a href="https://github.com/ClaviOpen/Clavimit/blob/main/LICENSE.md">GPL-3.0</a> ·
+                <a href="https://github.com/ClaviOpen/Clavimit/blob/main/PRIVACY.md">Privacy</a> · Not affiliated with
+                Google or Mozilla.</span></div>
+    </footer>
+</body>
+
+</html>
