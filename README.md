@@ -23,8 +23,7 @@ Clavimit does not require an account or a Clavimit server.
 </p>
 
 
-
-
+🌐 **Website & Documentation:** https://claviopen.github.io/Clavimit/
 
 ## Features
 * 🔐 Encrypt Gmail messages
